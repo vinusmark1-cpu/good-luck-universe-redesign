@@ -1,0 +1,254 @@
+@import "tailwindcss";
+
+/* =====================================================================
+   GOOD LUCK UNIVERSE v2 — Photorealistic Cinematic Design Tokens
+   ===================================================================== */
+:root {
+  --font-sans: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-serif: "Noto Serif KR", "AppleMyungjo", "Batang", Georgia, serif;
+
+  /* Dark Obsidian Default */
+  --bg-canvas: #08080b;
+  --bg-rail: #0c0c10;
+  --bg-elevated: #111116;
+  --bg-surface: #17171e;
+  --bg-glass: rgba(12, 12, 16, 0.82);
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  --text-primary: #f6f4ef;
+  --text-secondary: #c5c0cc;
+  --text-muted: #9a94a6;
+
+  --cta-bg: #f5f2eb;
+  --cta-text: #0a0a0d;
+  --cta-hover: #ffffff;
+
+  /* 3-World Semantic Accents */
+  --world-destiny: #e3b368;
+  --world-destiny-soft: rgba(227, 179, 104, 0.14);
+  --world-label: #e9a1ba;
+  --world-label-soft: rgba(233, 161, 186, 0.14);
+  --world-friends: #d8b58d;
+  --world-friends-wine: #9d3450;
+  --world-friends-soft: rgba(216, 181, 141, 0.14);
+}
+
+html[data-theme="light"] {
+  --bg-canvas: #f6f4f0;
+  --bg-rail: #efece6;
+  --bg-elevated: #ffffff;
+  --bg-surface: #f1eee8;
+  --bg-glass: rgba(255, 255, 255, 0.86);
+  --border-subtle: rgba(20, 18, 22, 0.09);
+  --border-strong: rgba(20, 18, 22, 0.18);
+
+  --text-primary: #141216;
+  --text-secondary: #413c47;
+  --text-muted: #66606e;
+
+  --cta-bg: #141216;
+  --cta-text: #f7f5f0;
+  --cta-hover: #29252d;
+
+  --world-destiny: #a87424;
+  --world-destiny-soft: rgba(168, 116, 36, 0.11);
+  --world-label: #b44c72;
+  --world-label-soft: rgba(180, 76, 114, 0.11);
+  --world-friends: #8c633a;
+  --world-friends-wine: #8d2944;
+  --world-friends-soft: rgba(140, 99, 58, 0.11);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.cinema-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+html[data-theme="light"] .cinema-grain {
+  opacity: 0.016;
+}
+
+.font-serif-kr {
+  font-family: var(--font-serif);
+}
+
+.surface-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.surface-glass {
+  background: var(--bg-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.btn-ivory {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+.btn-ivory:hover {
+  background: var(--cta-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+html[data-theme="light"] .btn-ghost:hover {
+  background: rgba(20, 18, 22, 0.05);
+}
+
+/* Shimmer CTA */
+.shimmer-btn {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-125%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  animation: shimmerSweep 4s infinite;
+}
+@keyframes shimmerSweep {
+  0%, 64% { transform: translateX(-130%) skewX(-20deg); }
+  100% { transform: translateX(160%) skewX(-20deg); }
+}
+
+/* Hairline Border Beam for Recommended Plan */
+.border-beam-card {
+  position: relative;
+  overflow: hidden;
+}
+.border-beam-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--beam-angle, 0deg), transparent 0deg, transparent 275deg, rgba(227, 179, 104, 0.85) 320deg, rgba(246, 244, 239, 0.95) 345deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: beamRotate 6s linear infinite;
+}
+@property --beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes beamRotate {
+  to { --beam-angle: 360deg; }
+}
+
+/* Gold Foil VIP Pass */
+.gold-foil-card {
+  background: linear-gradient(135deg, #211c17 0%, #3a2f22 38%, #1c1814 70%, #4b3a26 100%);
+  border: 1px solid rgba(227, 179, 104, 0.45);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 232, 190, 0.32);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Pricing Sliding Toggle */
+.toggle-pill-track {
+  position: relative;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+.toggle-pill-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  background: var(--cta-bg);
+  border-radius: 9999px;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.toggle-pill-track[data-cycle="yearly"] .toggle-pill-thumb {
+  transform: translateX(100%);
+}
+
+/* Hero Autoplay Bar */
+.hero-progress-fill {
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.hero-progress-fill.running {
+  animation: heroTick 6.5s linear forwards;
+}
+.hero-progress-fill.paused {
+  animation-play-state: paused;
+}
+@keyframes heroTick {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Scrollbar utilities */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Right-edge soft fade for horizontal quick-reply chips */
+.chip-fade-mask {
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+}
+
+/* Global Reduced Motion (OS + Left Rail Toggle) */
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

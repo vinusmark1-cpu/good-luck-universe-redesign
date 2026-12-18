@@ -1,0 +1,199 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, BookOpen, Gift, Heart, MessageCircle } from 'lucide-react';
+import { toast } from 'sonner';
+import { getBondStage, getCastById, STORIES } from '../data/universe';
+import { useUniverseStore } from '../store/useUniverseStore';
+import { TiltCard } from '../components/media/TiltCard';
+import { VoiceWaveformPlayer } from '../components/media/VoiceWaveformPlayer';
+
+export default function CastProfilePage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const cast = getCastById(id ?? 'seoha');
+  const [roleIdx, setRoleIdx] = useState(0);
+
+  const { savedCastIds, toggleSaveCast, bonds, unlockedEndings } = useUniverseStore();
+  const isSaved = savedCastIds.includes(cast.id);
+  const bondScore = bonds[cast.id] ?? 0;
+  const bond = getBondStage(bondScore);
+  const story = STORIES.find((s) => s.id === cast.storyId) ?? STORIES[0];
+  const unlockedCount = (unlockedEndings[story.id] ?? []).length;
+
+  useEffect(() => {
+    setRoleIdx(0);
+    document.title = `${cast.koName} (${cast.name}) 프로필 | GOOD LUCK UNIVERSE`;
+  }, [cast]);
+
+  const activeRole = cast.roles[roleIdx] ?? cast.roles[0];
+
+  return (
+    <div className="space-y-10">
+      <Link to="/cast" className="inline-flex items-center gap-1.5 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+        <ArrowLeft className="w-4 h-4" /> 캐릭터 탐색으로 돌아가기
+      </Link>
+
+      {/* Asymmetric 2-Column Hero Profile */}
+      <div className="grid lg:grid-cols-12 gap-7 items-start">
+        {/* Left Tall 35mm Portrait */}
+        <div className="lg:col-span-5">
+          <TiltCard spotColor={`${cast.accent}33`} className="rounded-[26px] overflow-hidden border border-[var(--border-strong)] bg-[#0c0b10] relative aspect-[3/4]">
+            <img src={cast.image} alt={`${cast.koName} 포트레이트`} className="w-full h-full object-cover object-top" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
+            <button
+              type="button"
+              aria-label={`${cast.koName} 찜하기`}
+              onClick={() => {
+                const saved = toggleSaveCast(cast.id);
+                toast(saved ? `${cast.koName}를 찜했습니다.` : `${cast.koName} 찜을 해제했습니다.`);
+              }}
+              className="absolute top-4 right-4 w-11 h-11 rounded-full bg-black/55 backdrop-blur-md border border-white/20 flex items-center justify-center cursor-pointer"
+            >
+              <Heart className="w-5 h-5" fill={isSaved ? cast.accent : 'none'} color={isSaved ? cast.accent : '#ffffff'} />
+            </button>
+            <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[11.5px]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#34d399]" /> {cast.status}
+              </span>
+              <span className="text-[12px] text-white/75">누적 {cast.totalChats}</span>
+            </div>
+          </TiltCard>
+        </div>
+
+        {/* Right Interactive Role & Voice Panel */}
+        <div className="lg:col-span-7 space-y-6">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2 text-[12px]">
+              <Link to={`/worlds/${cast.worldId}`} className="font-semibold tracking-[0.14em] uppercase hover:underline" style={{ color: cast.accent }}>
+                {cast.worldBrand}
+              </Link>
+              <span className="text-[var(--text-muted)]">/</span>
+              <span className="text-[var(--text-secondary)]">{cast.group}</span>
+            </div>
+
+            <h1 className="text-[34px] md:text-[42px] font-extrabold tracking-[-0.03em] leading-none">
+              {cast.name} <span className="text-[20px] font-semibold text-[var(--text-muted)] ml-1">{cast.koName}</span>
+            </h1>
+
+            <p className="text-[13px] text-[var(--text-muted)]">
+              {cast.koName} · {cast.age}세 · 취미 {cast.hobby}
+            </p>
+
+            <p className="text-[15px] leading-[1.72] text-[var(--text-secondary)]">{cast.bio}</p>
+
+            <div className="flex flex-wrap gap-2 text-[12.5px]" style={{ color: cast.accent }}>
+              {cast.tags.map((t) => (
+                <span key={t} className="px-2.5 py-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                  {t}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* 4-Mode Interactive Relationship Selector (Adopted from saju-universe-ten!) */}
+          <div className="surface-card rounded-[22px] p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[15px] font-bold">어떤 관계로 만날까요?</h2>
+              <span className="text-[11.5px] text-[var(--text-muted)]">관계별로 대화 기록이 분리 저장됩니다</span>
+            </div>
+
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="관계 모드 선택">
+              {cast.roles.map((r, idx) => {
+                const active = idx === roleIdx;
+                return (
+                  <button
+                    key={r.label}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setRoleIdx(idx)}
+                    className={`px-4 min-h-[40px] rounded-full text-[13px] font-semibold border transition-all cursor-pointer ${
+                      active
+                        ? 'text-[#0a0a0d] border-transparent'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                    }`}
+                    style={active ? { backgroundColor: cast.accent } : undefined}
+                  >
+                    {r.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Dynamic Greeting Preview */}
+            <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-4">
+              <p className="font-serif-kr italic text-[14.5px] leading-[1.7] text-[var(--text-primary)]">
+                “{activeRole.greeting}”
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => navigate(`/talk/${cast.id}?r=${roleIdx}`)}
+                className="shimmer-btn btn-ivory min-h-[48px] px-6 rounded-full text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>‘{activeRole.label}’ 관계로 대화 시작</span>
+              </button>
+              <Link
+                to={`/stories/${story.id}`}
+                className="btn-ghost min-h-[48px] px-5 rounded-full text-[14px] font-medium inline-flex items-center gap-2"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>스토리 보기</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* 5s Voice Waveform Sample */}
+          <VoiceWaveformPlayer
+            castName={cast.koName}
+            quote={cast.quote}
+            accent={cast.accent}
+            freqs={cast.voiceFreqs}
+            label={`VOICE LETTER · ${cast.voiceLabel}`}
+          />
+        </div>
+      </div>
+
+      {/* Bottom Cross-Feature Row: Linked Story + Bond Meter + Secret Letter */}
+      <div className="grid md:grid-cols-2 gap-5">
+        <Link
+          to={`/stories/${story.id}`}
+          className="surface-card rounded-[22px] overflow-hidden flex items-center gap-4 p-4 hover:border-[var(--border-strong)]"
+        >
+          <img src={story.image} alt={story.title} className="w-24 h-24 rounded-2xl object-cover shrink-0" />
+          <div className="min-w-0 space-y-1">
+            <div className="text-[11px] font-semibold tracking-[0.14em] uppercase" style={{ color: cast.accent }}>
+              STORY · {unlockedCount} / {story.endings.length} 결말
+            </div>
+            <h3 className="text-[16px] font-bold truncate">{story.title}</h3>
+            <p className="text-[12.5px] text-[var(--text-secondary)] line-clamp-2">{story.hook}</p>
+          </div>
+        </Link>
+
+        <div className="surface-card rounded-[22px] p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[14px]">
+              <span className="font-bold">{cast.koName} · 나의 관계</span>
+              <span className="text-[12.5px] font-semibold" style={{ color: cast.accent }}>
+                {bond.label} ({bondScore} / {bond.nextTarget})
+              </span>
+            </div>
+            <div className="h-2 rounded-full bg-[var(--bg-surface)] overflow-hidden">
+              <div className="h-full rounded-full transition-all duration-300" style={{ width: `${bond.progress}%`, backgroundColor: cast.accent }} />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)] text-[12.5px]">
+            <Link to="/events" className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+              <Gift className="w-4 h-4" style={{ color: cast.accent }} />
+              <span>별빛 우체국 비밀 편지 이벤트 →</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
