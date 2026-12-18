@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Sparkles } from 'lucide-react';
 import { ARTICLES, CASTS } from '../data/universe';
+import { useUniverseStore } from '../store/useUniverseStore';
 import { TiltCard } from '../components/media/TiltCard';
 
 export default function ContentsPage() {
   const { slug } = useParams();
   const [catFilter, setCatFilter] = useState<'ALL' | 'COMEBACK' | 'PHOTOCARD' | 'GUIDE' | 'NEWS'>('ALL');
+  const collectedPhotocards = useUniverseStore((s) => s.collectedPhotocards);
 
   const article = slug ? ARTICLES.find((a) => a.slug === slug) ?? ARTICLES[0] : null;
 
@@ -50,15 +52,23 @@ export default function ContentsPage() {
           <div className="pt-4 space-y-4">
             <h2 className="text-[18px] font-bold">3D 홀로그램 포토카드 체험</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {CASTS.map((c) => (
-                <TiltCard key={c.id} spotColor={`${c.accent}44`} className="rounded-2xl overflow-hidden border border-[var(--border-strong)] aspect-[3/4] relative bg-[#0e0d12]">
-                  <img src={c.image} alt={c.koName} className="w-full h-full object-cover object-top" />
-                  <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 to-transparent">
-                    <div className="text-[10px] tracking-[0.16em] uppercase" style={{ color: c.accent }}>{c.group}</div>
-                    <div className="text-[14px] font-bold text-white">{c.name}</div>
-                  </div>
-                </TiltCard>
-              ))}
+              {CASTS.map((c) => {
+                const collected = collectedPhotocards.includes(c.id);
+                return (
+                  <TiltCard key={c.id} spotColor={`${c.accent}44`} className="rounded-2xl overflow-hidden border border-[var(--border-strong)] aspect-[3/4] relative bg-[#0e0d12]">
+                    <img src={c.image} alt={c.koName} className="w-full h-full object-cover object-top" />
+                    {collected && (
+                      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/70 border border-[var(--world-destiny)]/60 text-[10px] font-bold text-[var(--world-destiny)]">
+                        ✦ 소장 중
+                      </span>
+                    )}
+                    <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 to-transparent">
+                      <div className="text-[10px] tracking-[0.16em] uppercase" style={{ color: c.accent }}>{c.group}</div>
+                      <div className="text-[14px] font-bold text-white">{c.name}</div>
+                    </div>
+                  </TiltCard>
+                );
+              })}
             </div>
           </div>
         )}
@@ -99,28 +109,38 @@ export default function ContentsPage() {
 
       {/* Interactive 3D Holographic Photocard Strip */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[20px] font-extrabold flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-[var(--world-label)]" /> 3D 홀로그램 포토카드 컬렉션
           </h2>
-          <span className="text-[12px] text-[var(--text-muted)]">마우스를 움직여 기울여 보세요</span>
+          <span className="text-[12px] text-[var(--text-muted)]">
+            수집 {collectedPhotocards.length} / {CASTS.length} · 마우스를 움직여 기울여 보세요
+          </span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-          {CASTS.map((c) => (
-            <TiltCard
-              key={c.id}
-              spotColor={`${c.accent}44`}
-              className="rounded-2xl overflow-hidden border border-[var(--border-strong)] bg-[#0d0d12] aspect-[3/4] relative"
-            >
-              <Link to={`/cast/${c.id}`} className="block w-full h-full">
-                <img src={c.image} alt={`${c.koName} 3D 포토카드`} loading="lazy" className="w-full h-full object-cover object-top" />
-                <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
-                  <div className="text-[10px] tracking-[0.16em] uppercase font-semibold" style={{ color: c.accent }}>{c.group}</div>
-                  <div className="text-[14px] font-bold text-white">{c.name}</div>
-                </div>
-              </Link>
-            </TiltCard>
-          ))}
+          {CASTS.map((c) => {
+            const collected = collectedPhotocards.includes(c.id);
+            return (
+              <TiltCard
+                key={c.id}
+                spotColor={`${c.accent}44`}
+                className="rounded-2xl overflow-hidden border border-[var(--border-strong)] bg-[#0d0d12] aspect-[3/4] relative"
+              >
+                <Link to={`/cast/${c.id}`} className="block w-full h-full">
+                  <img src={c.image} alt={`${c.koName} 3D 포토카드`} loading="lazy" className="w-full h-full object-cover object-top" />
+                  {collected && (
+                    <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/70 border border-[var(--world-destiny)]/60 text-[10px] font-bold text-[var(--world-destiny)]">
+                      ✦ 소장 중
+                    </span>
+                  )}
+                  <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+                    <div className="text-[10px] tracking-[0.16em] uppercase font-semibold" style={{ color: c.accent }}>{c.group}</div>
+                    <div className="text-[14px] font-bold text-white">{c.name}</div>
+                  </div>
+                </Link>
+              </TiltCard>
+            );
+          })}
         </div>
       </section>
 

@@ -1,0 +1,45 @@
+name: Commander · 24x7 Autonomous Ops Cron Dispatcher
+
+on:
+  schedule:
+    # 00:05 KST (15:05 UTC) — Midnight Tarot / Moments Verification
+    - cron: '5 15 * * *'
+    # 06:00 KST (21:00 UTC) — Morning Analytics & SEO Readiness Check
+    - cron: '0 21 * * *'
+    # 15:00 KST (06:00 UTC) — Afternoon Pre-Peak Health & CRO Window
+    - cron: '0 6 * * *'
+    # 23:30 KST (14:30 UTC) — Daily Owner Executive Briefing
+    - cron: '30 14 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  autonomous-shift-dispatch:
+    name: Autonomous 24x7 Shift Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Evaluate KST Shift Window & Guardrails
+        run: |
+          node -e '
+            const fs = require("fs");
+            const reg = JSON.parse(fs.readFileSync("ops/agents-registry.json", "utf8"));
+            const now = new Date();
+            const kstHour = (now.getUTCHours() + 9) % 24;
+            const kstDay = new Date(now.getTime() + 9 * 3600 * 1000).getUTCDay();
+            const inFreeze = (kstHour >= 21 || kstHour < 1) || (kstDay === 6) || (kstDay === 0);
+            console.log(`KST Hour: ${kstHour}:00 | Deploy Freeze: ${inFreeze ? "ACTIVE (LOCKED)" : "OPEN"}`);
+            console.log(`Loaded ${reg.agents.length} autonomous agents | Daily FinOps Cap: $${reg.guardrails.dailyFinopsCapUsd}`);
+          '
+
+      - name: Verify Live Production Health & Deep-Link Availability
+        run: node scripts/qa-gate.mjs --url https://good-luck-universe-redesign.vercel.app

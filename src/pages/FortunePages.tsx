@@ -337,10 +337,19 @@ export function DailyFortunePage() {
                 {[-6, 0, 6].map((deg, idx) => (
                   <TiltCard
                     key={`${idx}-${shuffleSeed}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`오늘의 타로 카드 ${idx + 1}번 선택`}
                     spotColor="rgba(227, 179, 104, 0.3)"
-                    className="w-[100px] sm:w-[155px] aspect-[2/3] rounded-2xl border border-[#e3b368]/55 bg-gradient-to-b from-[#211b13] via-[#131119] to-[#1e1812] shadow-2xl cursor-pointer flex flex-col items-center justify-center gap-3 hover:-translate-y-2 transition-transform"
+                    className="w-[100px] sm:w-[155px] aspect-[2/3] rounded-2xl border border-[#e3b368]/55 bg-gradient-to-b from-[#211b13] via-[#131119] to-[#1e1812] shadow-2xl cursor-pointer flex flex-col items-center justify-center gap-3 hover:-translate-y-2 focus-visible:outline-2 focus-visible:outline-[#e3b368] transition-transform"
                     style={{ transform: `rotate(${deg}deg)` }}
                     onClick={() => handleDrawCard(idx)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleDrawCard(idx);
+                      }
+                    }}
                   >
                     <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full border border-[#e3b368]/45 flex items-center justify-center text-[#e3b368] text-[22px] font-serif-kr">
                       ☽

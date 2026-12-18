@@ -1,0 +1,130 @@
+{
+  "version": "2.2.0",
+  "timezone": "Asia/Seoul",
+  "guardrails": {
+    "deployFreezeHoursKst": [21, 22, 23, 0],
+    "weekendDeployFreeze": true,
+    "autoRollbackErrorRatePct": 1.0,
+    "autoRollbackWindowMinutes": 3,
+    "dailyFinopsCapUsd": 50,
+    "warnPct": 70,
+    "downshiftToFlashPct": 85,
+    "paidOnlyProtectionPct": 100
+  },
+  "agents": [
+    {
+      "id": "commander",
+      "name": "Commander Orchestrator",
+      "koRole": "총괄 오케스트레이터",
+      "tier": "L2",
+      "accent": "#e3b368",
+      "cronKst": "매시 정각 + 23:30 일일 브리핑",
+      "mission": "전체 8개 에이전트 우선순위 중재, 피크타임 배포 동결(Freeze) 통제, L3 승인 대기 큐 집계 및 일일 오너 요약 발송",
+      "sampleAction": "KST 23:30 오너 브리핑 생성 · 배포 동결 상태 확인 · L3 승인 대기 2건 요약 완료"
+    },
+    {
+      "id": "secops",
+      "name": "SecOps Sentinel",
+      "koRole": "보안 · WAF · LLM 방어",
+      "tier": "L1",
+      "accent": "#34d399",
+      "cronKst": "24/7 상시(1분) + 매일 02:00 KST",
+      "mission": "실시간 WAF/Rate-limit 차단, npm audit·Secret·CSP 위반 로그 스캔, OWASP LLM 프롬프트 인젝션 및 자해 위기 발화 가드레일 감시",
+      "sampleAction": "OWASP 7대 헤더 200 OK 검증 · npm audit 취약점 0건 · 프롬프트 인젝션 탐지 규칙 정상"
+    },
+    {
+      "id": "sre-dev",
+      "name": "SRE / Backend Dev",
+      "koRole": "백엔드 · 인프라 · 자동 롤백",
+      "tier": "L1",
+      "accent": "#60a5fa",
+      "cronKst": "24/7 상시(1분) + 03:00 / 18:00 KST",
+      "mission": "전 라우트 합성 헬스체크, 5xx > 1% 시 3분 내 Vercel 자동 롤백, Supabase RLS·DB 백업·결제 웹훅 정합성 감시",
+      "sampleAction": "14개 SPA 딥링크 HTTP 200 확인 · DB RLS 정책 활성 · 롤백 스냅샷 최신 유지"
+    },
+    {
+      "id": "frontend-cro",
+      "name": "Frontend / CRO Agent",
+      "koRole": "프론트 · 성능 · 전환 최적화",
+      "tier": "L1",
+      "accent": "#e9a1ba",
+      "cronKst": "매일 03:00 & 15:00 KST",
+      "mission": "Core Web Vitals(LCP/CLS/INP) 및 번들 크기 회귀 차단, 이탈 구간 CTA/카피 A/B 실험 PR 생성, 접근성·다국어 보완",
+      "sampleAction": "Vite 번들 청크 분리 검증 완료 · 타로 키보드 접근성 OK · CRO 실험 후보 2건 대기"
+    },
+    {
+      "id": "qa-gatekeeper",
+      "name": "QA Regression Gatekeeper",
+      "koRole": "자동 검수 · 머지 문지기",
+      "tier": "L1",
+      "accent": "#fbbf24",
+      "cronKst": "모든 PR 즉시 + 매일 03:30 KST",
+      "mission": "qa/qa-dataset.json 기반 4개 뷰포트(360/390/1024/1440) 시각·가로스크롤·콘솔 회귀 검증, 100% PASS 시만 머지 허용",
+      "sampleAction": "qa/qa-dataset.json 18/18 PASS · mainShiftX=0 · SAST XSS 싱크 0건 통과"
+    },
+    {
+      "id": "cs-retention",
+      "name": "CS & Proactive Retention",
+      "koRole": "고객응대 · 이탈방지 선제 DM",
+      "tier": "L1/L2",
+      "accent": "#f472b6",
+      "cronKst": "24/7 실시간(<10초) + 08:00 / 18:30 KST",
+      "mission": "고객 문의 10초 내 자동 응대, 버그/결제 오류 SRE 자동 라우팅, 08:00 모닝 DM 및 48h 휴면 위험 유저 맞춤 리텐션 DM 발송",
+      "sampleAction": "모닝 선제 DM 스케줄 정상 · 48h 휴면 리마인드 큐 준비 · CS 자동 해결률 목표 92%"
+    },
+    {
+      "id": "content-lore",
+      "name": "Content & Universe Lore",
+      "koRole": "콘텐츠 · 스토리 · 세계관",
+      "tier": "L1",
+      "accent": "#d8b58d",
+      "cronKst": "매일 00:00 KST + 화/목 15:00 KST",
+      "mission": "매일 자정 타로·오행·24h 모멘츠 갱신, 주간 신규 스토리 분기·캐스트 대사 생성 및 35mm 시네마틱 톤 일관성 검수",
+      "sampleAction": "자정 타로 시드 전환 대기 · 5인 캐스트 모멘츠 톤 일관성 100% 검증"
+    },
+    {
+      "id": "growth-seo",
+      "name": "Growth & SEO Marketing",
+      "koRole": "마케팅 · SEO · SNS 유입",
+      "tier": "L1/L2",
+      "accent": "#a78bfa",
+      "cronKst": "매일 06:30 & 12:30 KST",
+      "mission": "사주/운세/AI채팅 검색 트렌드 기반 /contents SEO 아티클 자동 발행, sitemap 갱신, SNS 포토카드 티저 예약 배포",
+      "sampleAction": "robots.txt · sitemap.xml · Open Graph 메타 검증 완료 · 주간 SEO 키워드 3건 큐잉"
+    },
+    {
+      "id": "analytics-finops",
+      "name": "Analytics & FinOps",
+      "koRole": "데이터 · 매출 · 원가 통제",
+      "tier": "L1",
+      "accent": "#38bdf8",
+      "cronKst": "매일 06:00 & 23:30 KST",
+      "mission": "DAU·리텐션·전환율·LLM/TTS/Vercel 원가 집계, 일일 예산 85% 도달 시 Flash 모델 자동 다운시프트로 원가 폭주 차단",
+      "sampleAction": "현재 정적 호스팅 원가 ₩0 · 일일 예산 상한 $50 하드캡 감시 활성"
+    }
+  ],
+  "scheduleKst": [
+    { "window": "00:00–00:30", "label": "자정 리추얼 전환", "agents": ["Content", "SRE"], "mode": "auto", "detail": "일일 타로·24h 모멘츠 갱신 + DB 일일 스냅샷 백업" },
+    { "window": "02:00–03:00", "label": "심야 보안 스캔", "agents": ["SecOps", "SRE"], "mode": "auto", "detail": "npm audit·CVE·시크릿·CSP 위반 로그·DB 쿼리 점검" },
+    { "window": "03:00–04:30", "label": "심야 패치·QA·카나리 배포", "agents": ["SRE/Dev", "Frontend", "QA"], "mode": "deploy", "detail": "자동 패치 PR → qa-dataset 4-뷰포트 100% PASS → 카나리 배포" },
+    { "window": "06:00–07:30", "label": "모닝 정산 & SEO 발행", "agents": ["FinOps", "Growth/SEO"], "mode": "auto", "detail": "전일 KPI/원가 정산 + 트렌드 기반 /contents SEO 아티클 발행" },
+    { "window": "08:00–09:30", "label": "출근길 선제 리텐션", "agents": ["CS/Retention", "SRE"], "mode": "auto", "detail": "08:00 캐릭터 모닝 선제 DM 발송 + 출근길 트래픽 감시" },
+    { "window": "10:00–11:30", "label": "CS → 개발 백로그화", "agents": ["CS", "Commander"], "mode": "auto", "detail": "전일 고객 문의 Top 5 클러스터링 → Dev/FE 개선 티켓 자동 생성" },
+    { "window": "12:00–13:30", "label": "점심 트래픽 & SNS", "agents": ["Growth/SEO", "FinOps"], "mode": "auto", "detail": "유입·전환 퍼널 관찰 + SNS 티저/포토카드 예약 배포" },
+    { "window": "15:00–17:30", "label": "오후 개선·CRO 스프린트", "agents": ["Frontend", "Content", "QA"], "mode": "deploy", "detail": "A/B 테스트 PR·신규 스토리 검수 → 17:30 피크 전 마지막 안전 배포" },
+    { "window": "18:00–20:30", "label": "프라임타임 사전 점검", "agents": ["SRE", "FinOps", "CS/Retention"], "mode": "auto", "detail": "LLM/TTS 잔여 쿼터 점검 + 48h 휴면 위험 유저 맞춤 선제 DM" },
+    { "window": "21:00–01:00", "label": "야간 피크 (배포 동결)", "agents": ["SecOps", "SRE", "CS"], "mode": "freeze", "detail": "코드/DB 배포 전면 동결 · 고가용성 방어 · 3분 자동 롤백만 허용" },
+    { "window": "23:30–23:59", "label": "일일 오너 요약 브리핑", "agents": ["Commander", "FinOps"], "mode": "briefing", "detail": "매출·유입·CS·보안·배포 1페이지 요약 + L3 승인 대기 안건 전달" }
+  ],
+  "securityPosture": [
+    { "id": "SEC-01", "severity": "High", "title": "OWASP 7대 HTTP 보안 헤더 + SPA 딥링크 200", "status": "FIXED" },
+    { "id": "SEC-02", "severity": "High", "title": "서버 RLS DB 스키마 · 쿠폰/30초 통화 쿼터 RPC", "status": "READY_FOR_KEYS" },
+    { "id": "SEC-03", "severity": "High", "title": "OWASP LLM 프롬프트 인젝션 · 위기 발화 가드레일", "status": "FIXED" },
+    { "id": "SEC-04", "severity": "Medium", "title": "Pretendard CDN SHA-384 SRI + crossorigin", "status": "FIXED" },
+    { "id": "SEC-05", "severity": "Medium", "title": "Zustand 스키마 검증 merge + 최상위 ErrorBoundary", "status": "FIXED" },
+    { "id": "SEC-06", "severity": "Medium", "title": "TalkRoom ?r= 엄격 정수 검증 (크래시 차단)", "status": "FIXED" },
+    { "id": "SEC-08", "severity": "Low", "title": "입력 500자 제한 + QuotaExceededError 방어", "status": "FIXED" },
+    { "id": "SEC-09", "severity": "Low", "title": ".gitignore .env*/키 파일 차단 + .env.example", "status": "FIXED" },
+    { "id": "SEC-11", "severity": "Low", "title": "2단계 데이터 삭제 확인 + localStorage 완전 제거", "status": "FIXED" }
+  ]
+}

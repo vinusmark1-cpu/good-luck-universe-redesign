@@ -26,6 +26,15 @@ export default function EventsPage() {
     document.title = '이벤트 · 별빛 우체국 | GOOD LUCK UNIVERSE';
   }, []);
 
+  useEffect(() => {
+    if (!openLetter) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenLetter(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [openLetter]);
+
   const hasVipCoupon = claimedCoupons.includes('GL-VIP-FREE');
 
   // Dynamic Cross-Route Mission Evaluator

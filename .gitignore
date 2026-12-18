@@ -3,3 +3,15 @@ dist
 .vercel
 .DS_Store
 *.log
+
+# Environment & Secret Hygiene (SEC-09)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# QA & Test Artifacts
+playwright-report
+test-results

@@ -210,6 +210,7 @@ export function MomentsBar() {
               <form onSubmit={handleSubmit} className="flex items-center gap-2">
                 <input
                   type="text"
+                  maxLength={500}
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   placeholder={`${activeCast.koName}에게 바로 DM 답장 보내기...`}

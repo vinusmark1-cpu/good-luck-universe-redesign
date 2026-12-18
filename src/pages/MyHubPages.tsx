@@ -21,6 +21,7 @@ export function MyPage() {
     resetAllData,
   } = useUniverseStore();
   const [draftName, setDraftName] = useState(nickname);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     document.title = '마이 페이지 | GOOD LUCK UNIVERSE';
@@ -64,7 +65,7 @@ export function MyPage() {
         </button>
       </form>
 
-      {/* 5 Activity Summary Rows */}
+      {/* Activity Summary Rows */}
       <div className="surface-card rounded-[24px] divide-y divide-[var(--border-subtle)] overflow-hidden">
         <Link to="/chat" className="p-4 sm:px-6 flex items-center justify-between hover:bg-[var(--bg-surface)]/70">
           <span className="flex items-center gap-3 font-semibold"><MessageCircle className="w-4 h-4 text-[var(--world-destiny)]" /> 내 대화 기록</span>
@@ -86,25 +87,49 @@ export function MyPage() {
           <span className="flex items-center gap-3 font-semibold"><Gift className="w-4 h-4 text-[var(--world-friends)]" /> 보유 쿠폰 & 비밀 편지</span>
           <span className="text-[13.5px] text-[var(--text-muted)] tabular-nums">쿠폰 {claimedCoupons.length} · 편지 {claimedLetters.length}/5 →</span>
         </Link>
+        <Link to="/ops" className="p-4 sm:px-6 flex items-center justify-between hover:bg-[var(--bg-surface)]/70">
+          <span className="flex items-center gap-3 font-semibold"><ShieldCheck className="w-4 h-4 text-[#34d399]" /> 24×7 무인 운영 관제탑 (Ops)</span>
+          <span className="text-[13.5px] text-[#34d399] font-medium">9-에이전트 현황 →</span>
+        </Link>
       </div>
 
-      {/* Destructive Local Wipe */}
+      {/* Destructive Local Wipe (SEC-11: 2-Step Confirmation) */}
       <div className="surface-card rounded-[24px] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="text-[14px] font-bold">기기 저장 기록 초기화</div>
-          <p className="text-[12.5px] text-[var(--text-muted)]">이 브라우저의 localStorage에 저장된 대화·관계·운세 기록을 모두 지웁니다.</p>
+          <p className="text-[12.5px] text-[var(--text-muted)]">이 브라우저의 localStorage에 저장된 대화·관계·운세 기록을 완전히 삭제합니다.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            resetAllData();
-            setDraftName('여행자');
-            toast('이 기기에 저장된 모든 기록을 초기화했습니다.');
-          }}
-          className="px-4 py-2 rounded-full border border-red-500/40 text-red-400 hover:bg-red-500/10 text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-        >
-          <Trash2 className="w-4 h-4" /> 기록 모두 지우기
-        </button>
+        {confirmReset ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmReset(false)}
+              className="btn-ghost px-3.5 py-2 rounded-full text-[12.5px] font-medium cursor-pointer"
+            >
+              취소
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                resetAllData();
+                setDraftName('여행자');
+                setConfirmReset(false);
+                toast('이 기기에 저장된 모든 기록을 완전히 삭제했습니다.');
+              }}
+              className="px-4 py-2 rounded-full bg-red-500 text-white hover:bg-red-600 text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> 정말 모두 삭제
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmReset(true)}
+            className="px-4 py-2 rounded-full border border-red-500/40 text-red-400 hover:bg-red-500/10 text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4" /> 기록 모두 지우기
+          </button>
+        )}
       </div>
     </div>
   );

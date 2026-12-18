@@ -1,7 +1,16 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import { getBondStage, getCastById, StoryEnding } from '../data/universe';
 import { MEMORY_TRIGGERS, MOMENTS } from '../data/proactive';
+import {
+  asNumberRecord,
+  asStringArray,
+  asStringArrayRecord,
+  evaluateMessageSafety,
+  isPlainObject,
+  MAX_CHAT_INPUT_LENGTH,
+  sanitizeUserText,
+} from '../lib/security';
 
 export interface ChatMessage {
   id: string;
@@ -197,7 +206,8 @@ export const useUniverseStore = create<UniverseState>()(
           return { unreadProactive: next };
         }),
 
-      appendUserMessage: (castId, roleIdx, userText) => {
+      appendUserMessage: (castId, roleIdx, rawUserText) => {
+        const userText = sanitizeUserText(rawUserText, MAX_CHAT_INPUT_LENGTH);
         const key = get().ensureThread(castId, roleIdx);
         const prevMsgs = get().threads[key] ?? [];
         const userMsg: ChatMessage = {
@@ -206,6 +216,20 @@ export const useUniverseStore = create<UniverseState>()(
           text: userText,
           time: nowTimeStr(),
         };
+
+        const safety = evaluateMessageSafety(userText);
+        if (!safety.safe && safety.fallbackNotice) {
+          set((s) => ({
+            threads: { ...s.threads, [key]: [...prevMsgs, userMsg].slice(-240) },
+            lastThreadKey: key,
+          }));
+          return {
+            memorySaved: null,
+            reply1: safety.fallbackNotice,
+            reply2: null,
+            isSpecialBadge: false,
+          };
+        }
 
         // Episodic Memory Extraction (BloomingTalk-style life event tracking)
         let memorySaved: MemoryNote | null = null;
@@ -450,7 +474,12 @@ export const useUniverseStore = create<UniverseState>()(
             : { waitlistStores: [...s.waitlistStores, store] }
         ),
 
-      resetAllData: () =>
+      resetAllData: () => {
+        try {
+          window.localStorage.removeItem('good-luck-universe-v2');
+        } catch {
+          // ignore storage errors
+        }
         set({
           nickname: '여행자',
           savedCastIds: [],
@@ -469,10 +498,73 @@ export const useUniverseStore = create<UniverseState>()(
           scheduledReminders: {},
           collectedPhotocards: [],
           pendingRewardCastId: null,
-        }),
+        });
+      },
     }),
     {
       name: 'good-luck-universe-v2',
+      version: 2,
+      storage: createJSONStorage(() => ({
+        getItem: (name) => {
+          try {
+            return window.localStorage.getItem(name);
+          } catch {
+            return null;
+          }
+        },
+        setItem: (name, value) => {
+          try {
+            window.localStorage.setItem(name, value);
+          } catch {
+            // Gracefully handle QuotaExceededError or private-mode restriction (SEC-08)
+          }
+        },
+        removeItem: (name) => {
+          try {
+            window.localStorage.removeItem(name);
+          } catch {
+            // ignore
+          }
+        },
+      })),
+      merge: (persistedState, currentState) => {
+        if (!isPlainObject(persistedState)) return currentState;
+        const p = persistedState;
+        return {
+          ...currentState,
+          nickname: typeof p.nickname === 'string' && p.nickname.trim() ? p.nickname.slice(0, 16) : currentState.nickname,
+          theme: p.theme === 'light' || p.theme === 'dark' ? p.theme : currentState.theme,
+          lang: p.lang === 'en' || p.lang === 'ko' ? p.lang : currentState.lang,
+          reducedMotion: typeof p.reducedMotion === 'boolean' ? p.reducedMotion : currentState.reducedMotion,
+          soundEnabled: typeof p.soundEnabled === 'boolean' ? p.soundEnabled : currentState.soundEnabled,
+          savedCastIds: asStringArray(p.savedCastIds, currentState.savedCastIds),
+          bonds: asNumberRecord(p.bonds, currentState.bonds),
+          threads: isPlainObject(p.threads) ? (p.threads as UniverseState['threads']) : currentState.threads,
+          lastThreadKey: typeof p.lastThreadKey === 'string' ? p.lastThreadKey : currentState.lastThreadKey,
+          unlockedEndings: asStringArrayRecord(p.unlockedEndings, currentState.unlockedEndings),
+          dailyTarot:
+            isPlainObject(p.dailyTarot) &&
+            typeof p.dailyTarot.dateKey === 'string' &&
+            typeof p.dailyTarot.cardId === 'string'
+              ? { dateKey: p.dailyTarot.dateKey, cardId: p.dailyTarot.cardId }
+              : currentState.dailyTarot,
+          reportArchive: Array.isArray(p.reportArchive)
+            ? (p.reportArchive as SavedReport[]).slice(0, 36)
+            : currentState.reportArchive,
+          claimedCoupons: asStringArray(p.claimedCoupons, currentState.claimedCoupons),
+          claimedLetters: asStringArray(p.claimedLetters, currentState.claimedLetters),
+          waitlistStores: asStringArray(p.waitlistStores, currentState.waitlistStores),
+          unreadProactive: asNumberRecord(p.unreadProactive, currentState.unreadProactive),
+          viewedMomentIds: asStringArray(p.viewedMomentIds, currentState.viewedMomentIds),
+          memories: Array.isArray(p.memories)
+            ? (p.memories as MemoryNote[]).slice(0, 20)
+            : currentState.memories,
+          scheduledReminders: asStringArrayRecord(p.scheduledReminders, currentState.scheduledReminders),
+          collectedPhotocards: asStringArray(p.collectedPhotocards, currentState.collectedPhotocards),
+          pendingRewardCastId:
+            typeof p.pendingRewardCastId === 'string' ? p.pendingRewardCastId : null,
+        };
+      },
     }
   )
 );

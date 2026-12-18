@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Drawer } from 'vaul';
 import {
@@ -27,9 +27,13 @@ import {
 import { toast } from 'sonner';
 import { CASTS, getCastById, STORIES, TAROT_CARDS, WORLDS } from '../../data/universe';
 import { getTodayKey, useUniverseStore } from '../../store/useUniverseStore';
+import { parseSafeRoleIndex } from '../../lib/security';
 import { CmdkPalette } from './CmdkPalette';
 import { ProactiveFloatingDM } from '../proactive/ProactiveFloatingDM';
-import { PhotoCollectedModal } from '../proactive/PhotoCollectedModal';
+
+const PhotoCollectedModal = lazy(() =>
+  import('../proactive/PhotoCollectedModal').then((m) => ({ default: m.PhotoCollectedModal }))
+);
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -90,7 +94,10 @@ export function AppShell({ children }: AppShellProps) {
       : null;
 
   const lastChatCast = lastThreadKey ? getCastById(lastThreadKey.split(':')[0]) : null;
-  const lastChatRoleIdx = lastThreadKey ? Number(lastThreadKey.split(':')[1] ?? 0) : 0;
+  const lastChatRoleIdx =
+    lastThreadKey && lastChatCast
+      ? parseSafeRoleIndex(lastThreadKey.split(':')[1], lastChatCast.roles.length)
+      : 0;
 
   const handlePrimaryChatCta = () => {
     if (lastChatCast) {
@@ -489,7 +496,7 @@ export function AppShell({ children }: AppShellProps) {
                     GOOD LUCK UNIVERSE의 모든 캐릭터와 이야기는 가상의 인물·설정이며 실존 인물·단체와 무관합니다. 사주·타로·운세 콘텐츠는 재미와 위로를 위한 참고용입니다.
                   </p>
                   <p className="text-[11.5px] text-[var(--text-muted)]">
-                    (주)굳럭유니버스 · 사업자등록번호 000-00-00000 · 통신판매업신고 제2026-서울강남-00000호 · 고객센터 support@goodluck.universe
+                    GOOD LUCK UNIVERSE · Interactive Prototype v2.2 (상용 오픈 전 정식 사업자·결제 고지 연동 예정)
                   </p>
                 </div>
                 <div className="pt-5 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[12px] text-[var(--text-muted)]">
@@ -498,6 +505,7 @@ export function AppShell({ children }: AppShellProps) {
                     <Link to="/privacy" className="hover:text-[var(--text-primary)]">이용약관 · 환불 정책</Link>
                     <Link to="/privacy" className="font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">개인정보 처리방침</Link>
                     <Link to="/me" className="hover:text-[var(--text-primary)]">마이 페이지</Link>
+                    <Link to="/ops" className="hover:text-[var(--text-primary)]">운영 관제 (24×7)</Link>
                     <Link to="/" className="hover:text-[var(--text-primary)]">포털</Link>
                   </div>
                 </div>
@@ -663,9 +671,11 @@ export function AppShell({ children }: AppShellProps) {
       {/* Global Command Palette (Cmd+K / /) */}
       <CmdkPalette open={cmdkOpen} onOpenChange={setCmdkOpen} />
 
-      {/* Phase 4A Proactive Floating DM Bubble & Photo Collected Reward Modal */}
+      {/* Phase 4A Proactive Floating DM Bubble & Lazy Photo Collected Reward Modal */}
       <ProactiveFloatingDM />
-      <PhotoCollectedModal />
+      <Suspense fallback={null}>
+        <PhotoCollectedModal />
+      </Suspense>
     </div>
   );
 }

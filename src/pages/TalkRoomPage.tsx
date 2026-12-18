@@ -23,6 +23,7 @@ import { useUniverseStore } from '../store/useUniverseStore';
 import { useSoundCue } from '../hooks/useSoundCue';
 import { VoiceWaveformPlayer } from '../components/media/VoiceWaveformPlayer';
 import { VoiceCallModal } from '../components/proactive/VoiceCallModal';
+import { MAX_CHAT_INPUT_LENGTH, parseSafeRoleIndex } from '../lib/security';
 
 export default function TalkRoomPage() {
   const { id } = useParams();
@@ -31,9 +32,8 @@ export default function TalkRoomPage() {
   const playCue = useSoundCue();
 
   const cast = getCastById(id ?? 'seoha');
-  const rawR = Number(searchParams.get('r') ?? 0);
-  const roleIdx = Number.isFinite(rawR) && rawR >= 0 && rawR < cast.roles.length ? rawR : 0;
-  const activeRole = cast.roles[roleIdx];
+  const roleIdx = parseSafeRoleIndex(searchParams.get('r'), cast.roles.length);
+  const activeRole = cast.roles[roleIdx] ?? cast.roles[0];
   const fromScene = searchParams.get('fromScene');
 
   const {
@@ -554,6 +554,7 @@ export default function TalkRoomPage() {
 
             <input
               type="text"
+              maxLength={MAX_CHAT_INPUT_LENGTH}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={`${cast.koName}에게 메시지 보내기...`}
