@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { getBondStage, getCastById, StoryEnding } from '../data/universe';
+import { MEMORY_TRIGGERS, MOMENTS } from '../data/proactive';
 
 export interface ChatMessage {
   id: string;
@@ -8,6 +9,8 @@ export interface ChatMessage {
   text: string;
   time: string;
   bridgeTitle?: string;
+  badge?: 'only-to-me' | 'special-voice' | 'memory';
+  badgeLabel?: string;
 }
 
 export interface SavedReport {
@@ -19,11 +22,22 @@ export interface SavedReport {
   date: string;
 }
 
+export interface MemoryNote {
+  id: string;
+  castId: string;
+  keyword: string;
+  topicLabel: string;
+  snippet: string;
+  savedAt: string;
+  followedUp: boolean;
+}
+
 interface UniverseState {
   nickname: string;
   theme: 'dark' | 'light';
   lang: 'ko' | 'en';
   reducedMotion: boolean;
+  soundEnabled: boolean;
   savedCastIds: string[];
   bonds: Record<string, number>;
   threads: Record<string, ChatMessage[]>;
@@ -35,14 +49,40 @@ interface UniverseState {
   claimedLetters: string[];
   waitlistStores: string[];
 
+  // Phase 4A Proactive Engagement State
+  unreadProactive: Record<string, number>;
+  viewedMomentIds: string[];
+  memories: MemoryNote[];
+  scheduledReminders: Record<string, string[]>;
+  collectedPhotocards: string[];
+  pendingRewardCastId: string | null;
+
   setNickname: (name: string) => void;
   toggleTheme: () => void;
   toggleLang: () => void;
   toggleReducedMotion: () => void;
+  toggleSound: () => void;
   toggleSaveCast: (castId: string) => boolean;
   ensureThread: (castId: string, roleIdx: number) => string;
-  sendMessage: (castId: string, roleIdx: number, userText: string) => { reply: string; leveledUp: boolean; newStage: string };
+  markThreadRead: (castId: string) => void;
+  appendUserMessage: (castId: string, roleIdx: number, userText: string) => {
+    memorySaved: MemoryNote | null;
+    reply1: string;
+    reply2: string | null;
+    isSpecialBadge: boolean;
+  };
+  appendAiBubble: (
+    castId: string,
+    roleIdx: number,
+    text: string,
+    opts?: { badge?: 'only-to-me' | 'special-voice' | 'memory'; badgeLabel?: string; incrementBond?: boolean }
+  ) => { leveledUp: boolean; newStage: string; unlockedPhoto: boolean };
   injectSceneBridge: (castId: string, roleIdx: number, ending: StoryEnding) => void;
+  injectMomentReply: (castId: string, userReply: string) => void;
+  triggerMemoryCallbackIfDue: (castId: string, roleIdx: number) => MemoryNote | null;
+  markMomentViewed: (castId: string) => void;
+  toggleReminder: (castId: string, presetId: string) => boolean;
+  dismissRewardModal: () => void;
   deleteThread: (threadKey: string) => void;
   unlockEnding: (storyId: string, endingKey: string) => void;
   drawDailyTarot: (cardId: string, report: SavedReport) => void;
@@ -63,15 +103,26 @@ export function getTodayKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function pickScriptedReply(castId: string, userText: string, turnCount: number): string {
+function pickScriptedReply(castId: string, userText: string, turnCount: number): { reply1: string; reply2: string | null } {
   const cast = getCastById(castId);
   const lower = userText.toLowerCase();
   for (const item of cast.scriptedReplies) {
     if (item.keywords.some((kw) => lower.includes(kw))) {
-      return item.reply;
+      return {
+        reply1: item.reply,
+        reply2:
+          turnCount % 2 === 0
+            ? '혹시 이 이야기, 조금 더 깊이 나눠보고 싶은 부분 있나요?'
+            : null,
+      };
     }
   }
-  return cast.fallbackReplies[turnCount % cast.fallbackReplies.length];
+  const base = cast.fallbackReplies[turnCount % cast.fallbackReplies.length];
+  const follow =
+    turnCount % 2 === 1
+      ? `오늘 밤엔 ${cast.koName}가 끝까지 곁에 있어 줄게요.`
+      : null;
+  return { reply1: base, reply2: follow };
 }
 
 export const useUniverseStore = create<UniverseState>()(
@@ -81,6 +132,7 @@ export const useUniverseStore = create<UniverseState>()(
       theme: 'dark',
       lang: 'ko',
       reducedMotion: false,
+      soundEnabled: true,
       savedCastIds: [],
       bonds: {},
       threads: {},
@@ -92,16 +144,19 @@ export const useUniverseStore = create<UniverseState>()(
       claimedLetters: [],
       waitlistStores: [],
 
+      // Start with 2 live proactive unread DMs so unread badges feel alive immediately
+      unreadProactive: { seoha: 1, haneul: 1 },
+      viewedMomentIds: [],
+      memories: [],
+      scheduledReminders: {},
+      collectedPhotocards: [],
+      pendingRewardCastId: null,
+
       setNickname: (name) => set({ nickname: name.trim() || '여행자' }),
-
-      toggleTheme: () =>
-        set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
-
-      toggleLang: () =>
-        set((s) => ({ lang: s.lang === 'ko' ? 'en' : 'ko' })),
-
-      toggleReducedMotion: () =>
-        set((s) => ({ reducedMotion: !s.reducedMotion })),
+      toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
+      toggleLang: () => set((s) => ({ lang: s.lang === 'ko' ? 'en' : 'ko' })),
+      toggleReducedMotion: () => set((s) => ({ reducedMotion: !s.reducedMotion })),
+      toggleSound: () => set((s) => ({ soundEnabled: !s.soundEnabled })),
 
       toggleSaveCast: (castId) => {
         const exists = get().savedCastIds.includes(castId);
@@ -124,6 +179,8 @@ export const useUniverseStore = create<UniverseState>()(
             role: 'ai',
             text: role.greeting,
             time: nowTimeStr(),
+            badge: 'only-to-me',
+            badgeLabel: '나에게만',
           };
           set((s) => ({
             threads: { ...s.threads, [key]: [initMsg] },
@@ -132,7 +189,15 @@ export const useUniverseStore = create<UniverseState>()(
         return key;
       },
 
-      sendMessage: (castId, roleIdx, userText) => {
+      markThreadRead: (castId) =>
+        set((s) => {
+          if (!s.unreadProactive[castId]) return s;
+          const next = { ...s.unreadProactive };
+          delete next[castId];
+          return { unreadProactive: next };
+        }),
+
+      appendUserMessage: (castId, roleIdx, userText) => {
         const key = get().ensureThread(castId, roleIdx);
         const prevMsgs = get().threads[key] ?? [];
         const userMsg: ChatMessage = {
@@ -141,35 +206,93 @@ export const useUniverseStore = create<UniverseState>()(
           text: userText,
           time: nowTimeStr(),
         };
-        const reply = pickScriptedReply(castId, userText, prevMsgs.length);
-        const aiMsg: ChatMessage = {
-          id: `a-${Date.now() + 1}-${Math.random().toString(36).slice(2, 6)}`,
-          role: 'ai',
-          text: reply,
-          time: nowTimeStr(),
-        };
 
-        const prevScore = get().bonds[castId] ?? 0;
-        const nextScore = prevScore + 1;
-        const prevStage = getBondStage(prevScore).label;
-        const newStage = getBondStage(nextScore).label;
-        const leveledUp = prevStage !== newStage;
+        // Episodic Memory Extraction (BloomingTalk-style life event tracking)
+        let memorySaved: MemoryNote | null = null;
+        const matchedTrigger = MEMORY_TRIGGERS.find((t) => userText.includes(t.keyword));
+        if (matchedTrigger) {
+          const already = get().memories.some(
+            (m) => m.castId === castId && m.keyword === matchedTrigger.keyword && !m.followedUp
+          );
+          if (!already) {
+            memorySaved = {
+              id: `mem-${Date.now()}`,
+              castId,
+              keyword: matchedTrigger.keyword,
+              topicLabel: matchedTrigger.topicLabel,
+              snippet: userText.slice(0, 40),
+              savedAt: getTodayKey(),
+              followedUp: false,
+            };
+          }
+        }
 
-        const nextMsgs = [...prevMsgs, userMsg, aiMsg].slice(-240);
+        const { reply1, reply2 } = pickScriptedReply(castId, userText, prevMsgs.length);
+        const hasCoupon = get().claimedCoupons.includes('GL-VIP-FREE');
+
         set((s) => ({
-          threads: { ...s.threads, [key]: nextMsgs },
+          threads: { ...s.threads, [key]: [...prevMsgs, userMsg].slice(-240) },
           lastThreadKey: key,
-          bonds: { ...s.bonds, [castId]: nextScore },
+          memories: memorySaved ? [memorySaved, ...s.memories].slice(0, 20) : s.memories,
         }));
 
-        return { reply, leveledUp, newStage };
+        return {
+          memorySaved,
+          reply1,
+          reply2,
+          isSpecialBadge: hasCoupon && castId === 'kael',
+        };
+      },
+
+      appendAiBubble: (castId, roleIdx, text, opts) => {
+        const key = get().ensureThread(castId, roleIdx);
+        const prevMsgs = get().threads[key] ?? [];
+        const aiMsg: ChatMessage = {
+          id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          role: 'ai',
+          text,
+          time: nowTimeStr(),
+          badge: opts?.badge,
+          badgeLabel: opts?.badgeLabel,
+        };
+
+        let leveledUp = false;
+        let newStage = getBondStage(get().bonds[castId] ?? 0).label;
+        let unlockedPhoto = false;
+
+        if (opts?.incrementBond) {
+          const prevScore = get().bonds[castId] ?? 0;
+          const nextScore = prevScore + 1;
+          const prevStage = getBondStage(prevScore).label;
+          newStage = getBondStage(nextScore).label;
+          leveledUp = prevStage !== newStage;
+
+          const alreadyCollected = get().collectedPhotocards.includes(castId);
+          if (leveledUp && !alreadyCollected) {
+            unlockedPhoto = true;
+          }
+
+          set((s) => ({
+            threads: { ...s.threads, [key]: [...prevMsgs, aiMsg].slice(-240) },
+            bonds: { ...s.bonds, [castId]: nextScore },
+            collectedPhotocards: unlockedPhoto
+              ? [...s.collectedPhotocards, castId]
+              : s.collectedPhotocards,
+            pendingRewardCastId: unlockedPhoto ? castId : s.pendingRewardCastId,
+          }));
+        } else {
+          set((s) => ({
+            threads: { ...s.threads, [key]: [...prevMsgs, aiMsg].slice(-240) },
+          }));
+        }
+
+        return { leveledUp, newStage, unlockedPhoto };
       },
 
       injectSceneBridge: (castId, roleIdx, ending) => {
         const key = get().ensureThread(castId, roleIdx);
         const prevMsgs = get().threads[key] ?? [];
-        const alreadyInjected = prevMsgs.some((m) => m.bridgeTitle === ending.bridgeNote);
-        if (alreadyInjected) {
+        if (prevMsgs.some((m) => m.bridgeTitle === ending.bridgeNote)) {
           set({ lastThreadKey: key });
           return;
         }
@@ -185,6 +308,8 @@ export const useUniverseStore = create<UniverseState>()(
           role: 'ai',
           text: ending.bridgeMessage,
           time: nowTimeStr(),
+          badge: 'only-to-me',
+          badgeLabel: '나에게만',
         };
         set((s) => ({
           threads: { ...s.threads, [key]: [...prevMsgs, bridgeDivider, followUp].slice(-240) },
@@ -192,6 +317,87 @@ export const useUniverseStore = create<UniverseState>()(
           bonds: { ...s.bonds, [castId]: (s.bonds[castId] ?? 0) + 1 },
         }));
       },
+
+      injectMomentReply: (castId, userReply) => {
+        const key = get().ensureThread(castId, 0);
+        const prevMsgs = get().threads[key] ?? [];
+        const moment = MOMENTS.find((m) => m.castId === castId);
+        const divider: ChatMessage = {
+          id: `mb-${Date.now()}`,
+          role: 'scene-bridge',
+          text: 'Moments 스토리 답장',
+          time: nowTimeStr(),
+        };
+        const uMsg: ChatMessage = {
+          id: `mu-${Date.now() + 1}`,
+          role: 'user',
+          text: userReply,
+          time: nowTimeStr(),
+        };
+        const aMsg: ChatMessage = {
+          id: `ma-${Date.now() + 2}`,
+          role: 'ai',
+          text: moment?.autoReplyOnReact ?? '스토리 보고 바로 답장해 줘서 고마워요!',
+          time: nowTimeStr(),
+          badge: 'only-to-me',
+          badgeLabel: '직접 답장',
+        };
+        set((s) => ({
+          threads: { ...s.threads, [key]: [...prevMsgs, divider, uMsg, aMsg].slice(-240) },
+          lastThreadKey: key,
+          bonds: { ...s.bonds, [castId]: (s.bonds[castId] ?? 0) + 1 },
+        }));
+      },
+
+      triggerMemoryCallbackIfDue: (castId, roleIdx) => {
+        const pending = get().memories.find((m) => m.castId === castId && !m.followedUp);
+        if (!pending) return null;
+        const key = get().ensureThread(castId, roleIdx);
+        const prevMsgs = get().threads[key] ?? [];
+        // Only trigger callback when the user has already exchanged a few messages
+        if (prevMsgs.length < 3) return null;
+
+        const trig = MEMORY_TRIGGERS.find((t) => t.keyword === pending.keyword);
+        if (!trig) return null;
+
+        const cast = getCastById(castId);
+        const callbackMsg: ChatMessage = {
+          id: `mc-${Date.now()}`,
+          role: 'ai',
+          text: trig.buildCallback(cast.koName),
+          time: nowTimeStr(),
+          badge: 'memory',
+          badgeLabel: `기억 콜백 · ${pending.topicLabel}`,
+        };
+
+        set((s) => ({
+          threads: { ...s.threads, [key]: [...prevMsgs, callbackMsg].slice(-240) },
+          memories: s.memories.map((m) => (m.id === pending.id ? { ...m, followedUp: true } : m)),
+        }));
+
+        return pending;
+      },
+
+      markMomentViewed: (castId) =>
+        set((s) =>
+          s.viewedMomentIds.includes(castId)
+            ? s
+            : { viewedMomentIds: [...s.viewedMomentIds, castId] }
+        ),
+
+      toggleReminder: (castId, presetId) => {
+        const list = get().scheduledReminders[castId] ?? [];
+        const exists = list.includes(presetId);
+        set((s) => ({
+          scheduledReminders: {
+            ...s.scheduledReminders,
+            [castId]: exists ? list.filter((x) => x !== presetId) : [...list, presetId],
+          },
+        }));
+        return !exists;
+      },
+
+      dismissRewardModal: () => set({ pendingRewardCastId: null }),
 
       deleteThread: (threadKey) =>
         set((s) => {
@@ -257,6 +463,12 @@ export const useUniverseStore = create<UniverseState>()(
           claimedCoupons: [],
           claimedLetters: [],
           waitlistStores: [],
+          unreadProactive: { seoha: 1, haneul: 1 },
+          viewedMomentIds: [],
+          memories: [],
+          scheduledReminders: {},
+          collectedPhotocards: [],
+          pendingRewardCastId: null,
         }),
     }),
     {

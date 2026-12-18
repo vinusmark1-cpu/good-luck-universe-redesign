@@ -20,12 +20,16 @@ import {
   Sun,
   User,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CASTS, getCastById, STORIES, TAROT_CARDS, WORLDS } from '../../data/universe';
 import { getTodayKey, useUniverseStore } from '../../store/useUniverseStore';
 import { CmdkPalette } from './CmdkPalette';
+import { ProactiveFloatingDM } from '../proactive/ProactiveFloatingDM';
+import { PhotoCollectedModal } from '../proactive/PhotoCollectedModal';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -42,9 +46,11 @@ export function AppShell({ children }: AppShellProps) {
     theme,
     lang,
     reducedMotion,
+    soundEnabled,
     toggleTheme,
     toggleLang,
     toggleReducedMotion,
+    toggleSound,
     savedCastIds,
     threads,
     lastThreadKey,
@@ -52,7 +58,10 @@ export function AppShell({ children }: AppShellProps) {
     dailyTarot,
     reportArchive,
     claimedLetters,
+    unreadProactive,
   } = useUniverseStore();
+
+  const totalUnread = Object.values(unreadProactive).reduce((sum, n) => sum + n, 0);
 
   // Sync HTML attributes for theme, language, and reduced motion
   useEffect(() => {
@@ -149,7 +158,14 @@ export function AppShell({ children }: AppShellProps) {
               >
                 {({ isActive }) => (
                   <>
-                    {item.label}
+                    <span className="inline-flex items-center gap-1.5">
+                      {item.label}
+                      {item.to === '/chat' && totalUnread > 0 && (
+                        <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                          {totalUnread}
+                        </span>
+                      )}
+                    </span>
                     {isActive && (
                       <span className="absolute left-3.5 right-3.5 -bottom-[11px] h-[2px] rounded-full bg-[var(--world-destiny)]" />
                     )}
@@ -296,10 +312,16 @@ export function AppShell({ children }: AppShellProps) {
                 }
               >
                 <span className="flex items-center gap-2.5"><MessageCircle className="w-4 h-4" /> 내 대화 기록</span>
-                {activeThreadCount > 0 && (
-                  <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] tabular-nums">
-                    {activeThreadCount}
+                {totalUnread > 0 ? (
+                  <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10.5px] font-bold flex items-center justify-center tabular-nums">
+                    {totalUnread}
                   </span>
+                ) : (
+                  activeThreadCount > 0 && (
+                    <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] tabular-nums">
+                      {activeThreadCount}
+                    </span>
+                  )
                 )}
               </NavLink>
 
@@ -422,8 +444,19 @@ export function AppShell({ children }: AppShellProps) {
             </Link>
           </div>
 
-          {/* Bottom Accessibility: Pause Motion */}
-          <div className="pt-4 mt-4 border-t border-[var(--border-subtle)]">
+          {/* Bottom Accessibility: Pause Motion & Sound Cues */}
+          <div className="pt-4 mt-4 border-t border-[var(--border-subtle)] space-y-1">
+            <button
+              type="button"
+              onClick={() => {
+                toggleSound();
+                toast(soundEnabled ? '알림 효과음을 껐습니다.' : '알림 효과음을 켰습니다.');
+              }}
+              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+            >
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              <span>{soundEnabled ? '알림 사운드 켜짐' : '알림 사운드 꺼짐'}</span>
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -509,12 +542,19 @@ export function AppShell({ children }: AppShellProps) {
             <NavLink
               to="/chat"
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-1 text-[11px] ${
+                `relative flex flex-col items-center justify-center gap-1 text-[11px] ${
                   isActive ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-muted)]'
                 }`
               }
             >
-              <MessageCircle className="w-4 h-4" />
+              <span className="relative">
+                <MessageCircle className="w-4 h-4" />
+                {totalUnread > 0 && (
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-bold flex items-center justify-center tabular-nums">
+                    {totalUnread}
+                  </span>
+                )}
+              </span>
               <span>대화</span>
             </NavLink>
             <NavLink
@@ -622,6 +662,10 @@ export function AppShell({ children }: AppShellProps) {
 
       {/* Global Command Palette (Cmd+K / /) */}
       <CmdkPalette open={cmdkOpen} onOpenChange={setCmdkOpen} />
+
+      {/* Phase 4A Proactive Floating DM Bubble & Photo Collected Reward Modal */}
+      <ProactiveFloatingDM />
+      <PhotoCollectedModal />
     </div>
   );
 }

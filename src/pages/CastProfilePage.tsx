@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Gift, Heart, MessageCircle } from 'lucide-react';
+import { ArrowLeft, BookOpen, Gift, Heart, MessageCircle, Phone } from 'lucide-react';
 import { toast } from 'sonner';
 import { getBondStage, getCastById, STORIES } from '../data/universe';
 import { useUniverseStore } from '../store/useUniverseStore';
 import { TiltCard } from '../components/media/TiltCard';
 import { VoiceWaveformPlayer } from '../components/media/VoiceWaveformPlayer';
+import { VoiceCallModal } from '../components/proactive/VoiceCallModal';
 
 export default function CastProfilePage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const cast = getCastById(id ?? 'seoha');
   const [roleIdx, setRoleIdx] = useState(0);
+  const [voiceCallOpen, setVoiceCallOpen] = useState(false);
 
   const { savedCastIds, toggleSaveCast, bonds, unlockedEndings } = useUniverseStore();
   const isSaved = savedCastIds.includes(cast.id);
@@ -90,7 +92,7 @@ export default function CastProfilePage() {
             </div>
           </div>
 
-          {/* 4-Mode Interactive Relationship Selector (Adopted from saju-universe-ten!) */}
+          {/* 4-Mode Interactive Relationship Selector */}
           <div className="surface-card rounded-[22px] p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[15px] font-bold">어떤 관계로 만날까요?</h2>
@@ -127,21 +129,29 @@ export default function CastProfilePage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3 pt-1">
+            <div className="flex flex-wrap gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => navigate(`/talk/${cast.id}?r=${roleIdx}`)}
-                className="shimmer-btn btn-ivory min-h-[48px] px-6 rounded-full text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+                className="shimmer-btn btn-ivory min-h-[46px] px-5 rounded-full text-[13.5px] font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>‘{activeRole.label}’ 관계로 대화 시작</span>
+                <span>‘{activeRole.label}’로 대화 시작</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setVoiceCallOpen(true)}
+                className="btn-ghost min-h-[46px] px-4 rounded-full text-[13.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Phone className="w-4 h-4" style={{ color: cast.accent }} />
+                <span>30초 보이스콜</span>
               </button>
               <Link
                 to={`/stories/${story.id}`}
-                className="btn-ghost min-h-[48px] px-5 rounded-full text-[14px] font-medium inline-flex items-center gap-2"
+                className="btn-ghost min-h-[46px] px-4 rounded-full text-[13.5px] font-medium inline-flex items-center gap-1.5"
               >
                 <BookOpen className="w-4 h-4" />
-                <span>스토리 보기</span>
+                <span>스토리</span>
               </Link>
             </div>
           </div>
@@ -194,6 +204,8 @@ export default function CastProfilePage() {
           </div>
         </div>
       </div>
+
+      <VoiceCallModal cast={cast} open={voiceCallOpen} onClose={() => setVoiceCallOpen(false)} />
     </div>
   );
 }

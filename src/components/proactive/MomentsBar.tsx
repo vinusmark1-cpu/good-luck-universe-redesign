@@ -1,0 +1,232 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowUp, BadgeCheck, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { getCastById } from '../../data/universe';
+import { CharacterMoment, MOMENTS } from '../../data/proactive';
+import { useUniverseStore } from '../../store/useUniverseStore';
+import { useSoundCue } from '../../hooks/useSoundCue';
+
+export function MomentsBar() {
+  const navigate = useNavigate();
+  const playCue = useSoundCue();
+  const { viewedMomentIds, markMomentViewed, injectMomentReply, markThreadRead } = useUniverseStore();
+
+  const [activeMoment, setActiveMoment] = useState<CharacterMoment | null>(null);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [replyText, setReplyText] = useState('');
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveMoment(null);
+    };
+    if (activeMoment) window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeMoment]);
+
+  const openStory = (m: CharacterMoment) => {
+    setActiveMoment(m);
+    setSlideIdx(0);
+    setReplyText('');
+    markMomentViewed(m.castId);
+  };
+
+  const sendReplyToChat = (castId: string, text: string) => {
+    const clean = text.trim();
+    if (!clean) return;
+    playCue('send');
+    injectMomentReply(castId, clean);
+    markThreadRead(castId);
+    setActiveMoment(null);
+    toast.success(`${getCastById(castId).koName}에게 스토리 답장을 보냈어요!`, {
+      description: '채팅방에서 바로 답장이 도착했습니다.',
+    });
+    navigate(`/talk/${castId}?r=0`);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeMoment) return;
+    sendReplyToChat(activeMoment.castId, replyText);
+  };
+
+  const activeCast = activeMoment ? getCastById(activeMoment.castId) : null;
+  const activeSlide = activeMoment ? activeMoment.slides[slideIdx] : null;
+
+  return (
+    <>
+      {/* Horizontal Story Circles Strip (BloomingTalk PRIVATE SNS Moments!) */}
+      <section aria-label="캐릭터 Moments 스토리" className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-bold tracking-[0.2em] uppercase text-[var(--text-muted)]">MOMENTS</span>
+            <span className="text-[12px] text-[var(--text-muted)]">24시간 캐스트 근황 · 눌러서 바로 답장</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3.5 overflow-x-auto no-scrollbar pb-1">
+          {MOMENTS.map((m) => {
+            const cast = getCastById(m.castId);
+            const isViewed = viewedMomentIds.includes(m.castId);
+            return (
+              <button
+                key={m.castId}
+                type="button"
+                onClick={() => openStory(m)}
+                className="shrink-0 flex flex-col items-center gap-1.5 group cursor-pointer"
+              >
+                <div
+                  className="relative p-[2.5px] rounded-full transition-transform group-hover:scale-105"
+                  style={{
+                    background: isViewed
+                      ? 'var(--border-strong)'
+                      : `linear-gradient(135deg, ${cast.accent}, #f6f4ef 85%)`,
+                  }}
+                >
+                  <div className="p-[2px] rounded-full bg-[var(--bg-canvas)]">
+                    <img
+                      src={cast.image}
+                      alt={`${cast.koName} Moments`}
+                      className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover object-top"
+                    />
+                  </div>
+                  {!isViewed && (
+                    <span
+                      aria-label="읽지 않은 스토리"
+                      className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-rose-500 ring-2 ring-[var(--bg-canvas)]"
+                    />
+                  )}
+                </div>
+                <span className="text-[11.5px] font-semibold text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
+                  {cast.koName}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Interactive Story Viewer Modal */}
+      {activeMoment && activeCast && activeSlide && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${activeCast.koName} Moments 뷰어`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveMoment(null);
+          }}
+        >
+          <div className="relative w-full max-w-[420px] h-[82vh] max-h-[720px] rounded-[28px] overflow-hidden border border-white/15 bg-[#0c0b10] shadow-2xl flex flex-col justify-between">
+            {/* Full-Bleed 35mm Slide */}
+            <img
+              src={activeSlide.image}
+              alt={activeSlide.caption}
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-transparent to-black/92" />
+
+            {/* Top Segmented Progress + Author Header */}
+            <div className="relative z-10 p-4 space-y-3">
+              <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${activeMoment.slides.length}, 1fr)` }}>
+                {activeMoment.slides.map((_, idx) => (
+                  <div key={idx} className="h-1 rounded-full bg-white/25 overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{
+                        width: idx <= slideIdx ? '100%' : '0%',
+                        backgroundColor: activeCast.accent,
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-white">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <img src={activeCast.image} alt={activeCast.koName} className="w-9 h-9 rounded-full object-cover object-top border border-white/25" />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1 text-[13.5px] font-bold">
+                      <span>{activeCast.name} · {activeCast.koName}</span>
+                      <BadgeCheck className="w-3.5 h-3.5" style={{ color: activeCast.accent }} />
+                    </div>
+                    <div className="text-[11px] text-white/75 truncate">
+                      {activeSlide.location} · {activeSlide.timeAgo}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="스토리 닫기"
+                  onClick={() => setActiveMoment(null)}
+                  className="w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Middle Prev/Next Tap Controls */}
+            <div className="relative z-10 flex items-center justify-between px-3">
+              <button
+                type="button"
+                aria-label="이전 사진"
+                disabled={slideIdx === 0}
+                onClick={() => setSlideIdx((i) => Math.max(0, i - 1))}
+                className="w-9 h-9 rounded-full bg-black/45 text-white disabled:opacity-25 flex items-center justify-center cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="다음 사진"
+                disabled={slideIdx >= activeMoment.slides.length - 1}
+                onClick={() => setSlideIdx((i) => Math.min(activeMoment.slides.length - 1, i + 1))}
+                className="w-9 h-9 rounded-full bg-black/45 text-white disabled:opacity-25 flex items-center justify-center cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Bottom Caption + Quick Reactions + Reply Composer (Direct to /talk/:id!) */}
+            <div className="relative z-10 p-4 space-y-3 text-white">
+              <p className="font-serif-kr text-[15px] leading-[1.65] text-[#f6f4ef]">
+                {activeSlide.caption}
+              </p>
+
+              <div className="flex items-center gap-2">
+                {activeMoment.quickReactions.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => sendReplyToChat(activeCast.id, `${emoji} 방금 올린 Moments 너무 좋아요!`)}
+                    className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 text-[18px] flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+
+              <form onSubmit={handleSubmit} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  placeholder={`${activeCast.koName}에게 바로 DM 답장 보내기...`}
+                  className="flex-1 min-w-0 min-h-[42px] px-4 rounded-full bg-black/55 border border-white/25 text-[13px] text-white placeholder:text-white/55 focus:outline-none focus:border-[#e3b368]"
+                />
+                <button
+                  type="submit"
+                  aria-label="답장 보내기"
+                  className="w-10 h-10 rounded-full bg-[#f5f2eb] text-[#0a0a0d] flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <ArrowUp className="w-4 h-4" />
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

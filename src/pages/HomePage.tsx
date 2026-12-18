@@ -6,6 +6,7 @@ import { CASTS, getCastById, STORIES, WORLDS } from '../data/universe';
 import { useUniverseStore } from '../store/useUniverseStore';
 import { TiltCard } from '../components/media/TiltCard';
 import { VoiceWaveformPlayer } from '../components/media/VoiceWaveformPlayer';
+import { MomentsBar } from '../components/proactive/MomentsBar';
 
 const HERO_ORDER = ['haneul', 'seoha', 'kael', 'rian', 'harin'];
 
@@ -45,7 +46,12 @@ export default function HomePage() {
   const spotlight = CASTS[spotIdx];
 
   return (
-    <div className="space-y-12 md:space-y-16">
+    <div className="space-y-10 md:space-y-14">
+      {/* =================================================================
+          0. BLOOMINGTALK-STYLE 24H MOMENTS STORY CIRCLES
+          ================================================================= */}
+      <MomentsBar />
+
       {/* =================================================================
           1. CINEMATIC HERO CAROUSEL
           ================================================================= */}
