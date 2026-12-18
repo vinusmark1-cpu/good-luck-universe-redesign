@@ -60,12 +60,12 @@ export default function CastListPage() {
       </div>
 
       {/* Filter Pills + Search + Sort Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 pr-4 xl:py-0 xl:pr-0">
           <button
             type="button"
             onClick={() => setWorldFilter(null)}
-            className={`shrink-0 px-4 min-h-[38px] rounded-full text-[13px] font-semibold border transition-colors cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap px-4 min-h-[38px] rounded-full text-[13px] font-semibold border transition-colors cursor-pointer ${
               !activeWorld
                 ? 'bg-[var(--cta-bg)] text-[var(--cta-text)] border-transparent'
                 : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
@@ -80,21 +80,21 @@ export default function CastListPage() {
                 key={w.id}
                 type="button"
                 onClick={() => setWorldFilter(w.id)}
-                className={`shrink-0 px-4 min-h-[38px] rounded-full text-[13px] font-semibold border transition-colors cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap px-4 min-h-[38px] rounded-full text-[13px] font-semibold border transition-colors cursor-pointer ${
                   active
                     ? 'text-[#0a0a0d] border-transparent'
                     : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                 }`}
                 style={active ? { backgroundColor: w.accent } : undefined}
               >
-                {w.code} · {w.groups[0]}
+                {w.code}
               </button>
             );
           })}
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 md:w-[210px]">
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="relative flex-1 xl:w-[210px] min-w-0">
             <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -108,7 +108,7 @@ export default function CastListPage() {
             aria-label="정렬 기준"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'popular' | 'chats')}
-            className="min-h-[38px] px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[12.5px] text-[var(--text-secondary)]"
+            className="min-h-[38px] px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[12.5px] text-[var(--text-secondary)] shrink-0"
           >
             <option value="popular">실시간 인기순</option>
             <option value="chats">기본 번호순</option>
@@ -137,7 +137,7 @@ export default function CastListPage() {
             const isSaved = savedCastIds.includes(c.id);
             const bondScore = bonds[c.id] ?? 0;
             return (
-              <article key={c.id} className="surface-card rounded-[22px] overflow-hidden flex flex-col group">
+              <article key={c.id} className="surface-card rounded-[22px] overflow-hidden flex flex-col group min-w-0">
                 <div className="relative aspect-[3/4] overflow-hidden bg-[#0e0d12]">
                   <Link to={`/cast/${c.id}`} className="block w-full h-full">
                     <img

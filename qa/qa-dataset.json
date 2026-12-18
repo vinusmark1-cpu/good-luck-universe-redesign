@@ -1,0 +1,419 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": "GOOD LUCK UNIVERSE (good-luck-universe-redesign)",
+  "productionUrl": "https://good-luck-universe-redesign.vercel.app",
+  "releaseVersion": "v2.1-qa-layout-scroll",
+  "auditedAt": "2026-12-18T16:36:50Z",
+  "viewports": [
+    { "id": "mobile-xs", "label": "Mobile XS (Galaxy S / Compact)", "width": 360, "height": 800 },
+    { "id": "mobile-std", "label": "Mobile Standard (iPhone 14/15)", "width": 390, "height": 844 },
+    { "id": "tablet-lg", "label": "Tablet / Split Desktop Entry", "width": 1024, "height": 900 },
+    { "id": "desktop-xl", "label": "Desktop Standard", "width": 1440, "height": 900 }
+  ],
+  "summary": {
+    "totalCases": 18,
+    "defectsFoundBeforeFix": 14,
+    "defectsFixedAndVerified": 14,
+    "regressionChecksPassed": 4,
+    "passed": 18,
+    "failed": 0,
+    "consoleErrors": 0,
+    "horizontalOverflowDetected": false
+  },
+  "globalRules": [
+    "Every CSS Grid child (grid, lg:grid-cols-12, md:grid-cols-2/3) MUST carry `min-w-0` so wide descendants (canvas, truncate, horizontal tracks) never blow out container width on 360px/390px viewports.",
+    "Every horizontal scroll strip (`overflow-x-auto`) MUST include trailing right padding (`pr-4`) and vertical breathing room (`py-1` or `py-1.5`) so card borders, focus rings, and unread dots never clip at edges.",
+    "Every filter pill, world tag, promo badge, and compact CTA button MUST carry `shrink-0 whitespace-nowrap` to prevent 2-line pill distortion.",
+    "Avoid CSS `mask-image` edge darkening on scrollable chip bars (`chip-fade-mask`) that visually bites or dims the final chip text.",
+    "Sticky frosted headers and mobile bottom navigation bars MUST keep `--bg-glass` opacity >= 0.94 so scrolled body headings do not bleed through."
+  ],
+  "cases": [
+    {
+      "id": "QA-001",
+      "category": "grid_overflow",
+      "severity": "P0",
+      "route": "/",
+      "viewports": ["360x800", "390x844"],
+      "component": "HomePage · LIVE POPULAR CAST Spotlight + VoiceWaveformPlayer",
+      "checkItem": "스포트라이트 카드 우측 테두리, 소개글, 보이스 파형 캔버스 및 타이머(0:00 / 0:05)가 360px/390px 모바일에서 우측으로 잘리거나 가로 스크롤을 유발하지 않는지 확인",
+      "beforeDefect": "lg:col-span-7에 min-w-0 누락 + VoiceWaveformPlayer 캔버스 고유 너비(520px)로 인해 카드 내부가 385.75px로 팽창하며 소개글, 우측 테두리, '0:00 / 0:05' 타이머가 잘림",
+      "rootCause": "CSS Grid item default min-width: auto combined with fixed intrinsic canvas width",
+      "fixFiles": [
+        "src/pages/HomePage.tsx",
+        "src/components/media/VoiceWaveformPlayer.tsx"
+      ],
+      "fixSummary": "Spotlight 그리드 양 칼럼에 min-w-0 추가, VoiceWaveformPlayer 루트 및 캔버스 래퍼에 min-w-0 max-w-full overflow-hidden 적용 및 타이머를 라벨 행으로 재배치",
+      "verificationMetrics": {
+        "mobile390": "htmlWidth=375px, mainShiftX=0, timer x=250.36..323, waveform x=52..323",
+        "mobile360": "htmlWidth=345px, mainShiftX=0, timer x=220.36..293, waveform x=52..293"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-002",
+      "category": "grid_overflow",
+      "severity": "P0",
+      "route": "/cast/seoha",
+      "viewports": ["360x800", "390x844"],
+      "component": "CastProfilePage · 2-Column Hero & Relationship Selector",
+      "checkItem": "캐릭터 프로필 포트레이트 하트 버튼, 누적 대화수, 관계 선택 카드('어떤 관계로 만날까요?'), 30초 보이스콜 CTA, 보이스 레터가 우측 테두리에 물리지 않는지 확인",
+      "beforeDefect": "lg:col-span-5 및 lg:col-span-7에 min-w-0 누락으로 포트레이트 우측 하트 버튼, '누적 3.2만회', 소개글, '연인' 탭, '30초 보이스콜', 보이스 레터가 화면 우측 밖으로 잘림",
+      "rootCause": "Missing min-w-0 on grid children and non-wrapping header row inside relationship card",
+      "fixFiles": [
+        "src/pages/CastProfilePage.tsx",
+        "src/components/media/VoiceWaveformPlayer.tsx"
+      ],
+      "fixSummary": "lg:col-span-5/7 및 관계 선택 카드에 min-w-0 overflow-hidden 추가, 헤더 flex-wrap 적용, 역할 탭 및 CTA 버튼 whitespace-nowrap 적용",
+      "verificationMetrics": {
+        "mobile390": "mainShiftX=0, heart x=298..342, voiceCall x=37..171.4, timer x=271.36..344",
+        "mobile360": "mainShiftX=0, heart x=268..312, roleTab '연인' x=127.05..183.53, timer x=241.36..314"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-003",
+      "category": "text_collision",
+      "severity": "P0",
+      "route": "/talk/seoha?r=0",
+      "viewports": ["360x800", "390x844"],
+      "component": "TalkRoomPage · Mobile Collapsible Portrait Banner",
+      "checkItem": "모바일 상단 접이식 캐릭터 배너의 명대사가 우측 '프로필' 버튼 테두리와 겹치지 않고 말줄임(...) 처리되는지 확인",
+      "beforeDefect": "배너 명대사('당신의 올해, 불의 기운이 조금 부족하네요.')가 우측 '프로필' 버튼 왼쪽 테두리에 물리며 겹침",
+      "rootCause": "line-clamp-1 used without flex-1/truncate and insufficient gap before sibling link",
+      "fixFiles": [
+        "src/pages/TalkRoomPage.tsx"
+      ],
+      "fixSummary": "배너 텍스트 래퍼에 min-w-0 flex-1 pr-1 및 truncate 적용, 부모 flex 컨테이너에 gap-3 추가, '프로필' 버튼에 shrink-0 whitespace-nowrap 적용",
+      "verificationMetrics": {
+        "mobile390": "quote cleanly ellipsized with clear gap before 프로필 button (x=304.47..359)",
+        "mobile360": "quote cleanly ellipsized with clear gap before 프로필 button (x=274.47..329)"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-004",
+      "category": "text_collision",
+      "severity": "P1",
+      "route": "/talk/seoha?r=0",
+      "viewports": ["360x800"],
+      "component": "TalkRoomPage · Sticky Chat Header",
+      "checkItem": "360px 소형 모바일 채팅방 헤더에서 캐스트 이름('서하')이 한 글자로 잘리지 않고 온전히 표시되는지 확인",
+      "beforeDefect": "360px 폭에서 ♥ Lv.1 배지와 보이스콜 버튼이 공간을 차지해 '서하'가 '서.'으로 잘림",
+      "rootCause": "Cast name had truncate without shrink-0 while affinity badge stayed visible on ultra-narrow screens",
+      "fixFiles": [
+        "src/pages/TalkRoomPage.tsx"
+      ],
+      "fixSummary": "캐스트 이름에 shrink-0 whitespace-nowrap 적용, ♥ Lv.N 배지는 sm 이상에서만 헤더에 표시(모바일은 하단 배너에 표시)",
+      "verificationMetrics": {
+        "mobile360": "full '서하' rendered at x=100..125.08 without truncation"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-005",
+      "category": "horizontal_scroll",
+      "severity": "P1",
+      "route": "/talk/seoha?r=0",
+      "viewports": ["360x800", "390x844"],
+      "component": "TalkRoomPage · Quick-Reply Suggestion Chips",
+      "checkItem": "채팅 하단 추천 답장 칩을 좌우 끝까지 스크롤했을 때 마지막 칩 글씨가 어둡게 먹히거나 테두리에 잘리지 않는지 확인",
+      "beforeDefect": ".chip-fade-mask의 우측 mask-image 그라데이션이 마지막 칩('복잡해요') 끝 글씨를 어둡게 깎아 먹음",
+      "rootCause": "Aggressive linear-gradient alpha mask on scrollable chip container",
+      "fixFiles": [
+        "src/index.css",
+        "src/pages/TalkRoomPage.tsx"
+      ],
+      "fixSummary": ".chip-fade-mask에서 mask-image 제거 후 scroll-padding-inline: 12px 적용, 칩에 whitespace-nowrap 및 우측 pr-4 여백 추가",
+      "verificationMetrics": {
+        "mobile390": "scrolled to end, final chips crisp with zero darkening or border bite",
+        "mobile360": "scrolled to end, final chips crisp with zero darkening or border bite"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-006",
+      "category": "horizontal_scroll",
+      "severity": "P1",
+      "route": "/",
+      "viewports": ["360x800", "390x844"],
+      "component": "HomePage · MomentsBar, 5-Cast Selector Pills, THREE WORLDS Strip",
+      "checkItem": "모멘츠 스토리 원형 링/미읽음 레드닷, 5인 캐스트 셀렉터 알약, 세 개의 세계관 가로 스크롤 카드가 상/하/우측 끝에서 잘리지 않는지 확인",
+      "beforeDefect": "MOMENTS 상단 링과 레드닷이 overflow 경계에 걸리고, 5인 셀렉터 및 세계관 스트립 우측 끝 여백 부족으로 테두리가 절단됨",
+      "rootCause": "Missing vertical padding and trailing right padding on overflow-x-auto containers",
+      "fixFiles": [
+        "src/components/proactive/MomentsBar.tsx",
+        "src/pages/HomePage.tsx"
+      ],
+      "fixSummary": "MomentsBar에 py-1.5 px-1 pr-4 적용, 5인 셀렉터에 py-1 pr-4 및 whitespace-nowrap 적용, THREE WORLDS 모바일 스트립에 pr-4 및 w-[80vw] 적용",
+      "verificationMetrics": {
+        "mobile390": "zero ring/dot/border clipping across start/mid/end horizontal scroll",
+        "mobile360": "zero ring/dot/border clipping across start/mid/end horizontal scroll"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-007",
+      "category": "horizontal_scroll",
+      "severity": "P0",
+      "route": "/cast",
+      "viewports": ["390x844", "1024x900"],
+      "component": "CastListPage · World Filter Pills + Search Input Bar",
+      "checkItem": "태블릿(1024px)과 모바일(390px)에서 세계관 필터 알약이 검색창과 부딪히거나 텍스트('LABEL · STA')가 중간에 잘리지 않는지 확인",
+      "beforeDefect": "1024px(메인 캔버스 772px)에서 flex-col md:flex-row 레이아웃이 긴 필터 라벨과 210px 검색창을 한 줄에 밀어 넣어 'LABEL · STA'가 검색창 왼쪽에 부딪혀 잘림",
+      "rootCause": "Premature md:flex-row breakpoint combined with verbose filter labels",
+      "fixFiles": [
+        "src/pages/CastListPage.tsx"
+      ],
+      "fixSummary": "필터+검색 바를 flex-col xl:flex-row로 변경하여 1024px에서 깔끔하게 2단 분리, 알약 라벨을 간결화(DESTINY/LABEL/FRIENDS)하고 shrink-0 whitespace-nowrap pr-4 적용",
+      "verificationMetrics": {
+        "tablet1024": "filter pills row y=233.5 h=38px cleanly separated above search row y=287.5 h=38px",
+        "mobile390": "all pills h=38px single-line, clean horizontal scroll"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-008",
+      "category": "badge_wrapping",
+      "severity": "P1",
+      "route": "/stories",
+      "viewports": ["390x844"],
+      "component": "StoriesPage · World Filter Bar",
+      "checkItem": "스토리 페이지 '전체 (5)' 등 필터 버튼이 모바일에서 2줄로 줄바꿈되어 세로로 길어지지 않는지 확인",
+      "beforeDefect": "'전체 (5)' 버튼에 whitespace-nowrap/shrink-0 누락으로 '(5)'가 아랫줄로 떨어짐",
+      "rootCause": "Missing shrink-0 whitespace-nowrap on flex filter buttons",
+      "fixFiles": [
+        "src/pages/StoriesPage.tsx"
+      ],
+      "fixSummary": "모든 월드 필터 버튼에 shrink-0 whitespace-nowrap 적용 및 스크롤 트랙에 py-1 pr-4 추가",
+      "verificationMetrics": {
+        "mobile390": "all filter pills measure uniform h=37.5px single-line"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-009",
+      "category": "horizontal_scroll",
+      "severity": "P2",
+      "route": "/contents",
+      "viewports": ["390x844"],
+      "component": "ContentsPage · Category Filter Strip",
+      "checkItem": "읽을거리 카테고리 필터(전체/COMEBACK/PHOTOCARD/GUIDE/NEWS)가 모바일 좌우 스크롤 시 줄바꿈이나 우측 잘림 없이 매끄러운지 확인",
+      "beforeDefect": "필터 버튼에 shrink-0 whitespace-nowrap 및 우측 끝 여백(pr-4)이 없어 좁은 폭에서 압축·잘림 위험",
+      "rootCause": "Missing shrink-0 whitespace-nowrap and trailing right padding",
+      "fixFiles": [
+        "src/pages/ContentsPage.tsx"
+      ],
+      "fixSummary": "카테고리 필터 트랙에 py-1 pr-4 추가 및 각 버튼에 shrink-0 whitespace-nowrap 적용",
+      "verificationMetrics": {
+        "mobile390": "all 5 category pills measure uniform h=32.75px with zero clipping"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-010",
+      "category": "horizontal_scroll",
+      "severity": "P1",
+      "route": "/events",
+      "viewports": ["360x800", "390x844"],
+      "component": "EventsPage · Starlight Post Office 5 Envelope Slots",
+      "checkItem": "별빛 우체국 5개 원형 편지 슬롯이 360px/390px 모바일에서 좌우 끝이 깎이지 않고 한 화면에 온전히 들어오는지 확인",
+      "beforeDefect": "w-14 h-14(56px) × 5 + gap-3(12px × 4) = 328px가 360px 내부 카드 폭(313px)을 초과해 1번/5번 원형 테두리가 잘림",
+      "rootCause": "Fixed 56px slot diameter exceeded mobile inner card width",
+      "fixFiles": [
+        "src/pages/EventsPage.tsx"
+      ],
+      "fixSummary": "모바일 슬롯 크기를 w-11 h-11 sm:w-14 sm:h-14, 간격을 gap-2 sm:gap-3로 반응형 축소하여 360px에서도 5개 전부 가로 스크롤 없이 온전 표시",
+      "verificationMetrics": {
+        "mobile360": "all 5 circular envelope slots fit inside card width with zero edge slicing",
+        "mobile390": "all 5 circular envelope slots fit inside card width with zero edge slicing"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-011",
+      "category": "modal_clipping",
+      "severity": "P1",
+      "route": "/ (Global ⌘K Modal)",
+      "viewports": ["390x844"],
+      "component": "CmdkPalette · Search Dialog Header",
+      "checkItem": "모바일에서 통합 검색 모달을 열었을 때 우측 상단 닫기(×) 버튼이 잘리지 않고 100% 보이는지 확인",
+      "beforeDefect": "Command.Input이 min-w-0 없이 확장되면서 우측 닫기(×) 버튼이 절반 잘림",
+      "rootCause": "Flex input child missing min-w-0 and close button missing shrink-0",
+      "fixFiles": [
+        "src/components/shell/CmdkPalette.tsx"
+      ],
+      "fixSummary": "Command.Input에 min-w-0 w-full 적용, 닫기(×) 버튼에 shrink-0 적용 및 모바일 친화적 플레이스홀더 단축",
+      "verificationMetrics": {
+        "mobile390": "close button fully visible at x=312..344, y=105.83..137.83 (32x32px)"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-012",
+      "category": "overlay_readability",
+      "severity": "P2",
+      "route": "/ (Global Sticky Header & Bottom Nav)",
+      "viewports": ["390x844", "1024x900"],
+      "component": "AppShell · Sticky Header, Mobile Bottom Nav & ProactiveFloatingDM z-index",
+      "checkItem": "스크롤 시 고정 헤더와 모바일 하단 탭바 뒤로 본문 텍스트가 과도하게 비쳐 겹쳐 보이지 않는지, 모달 실행 시 플로팅 DM이 뒤로 숨는지 확인",
+      "beforeDefect": "--bg-glass 투명도(0.82)가 낮아 스크롤 본문 글씨가 헤더/하단바 글씨와 시각적으로 겹쳐 보였고, 플로팅 DM(z-40)이 높은 레이어에 위치",
+      "rootCause": "Low glass background alpha and elevated floating widget z-index",
+      "fixFiles": [
+        "src/index.css",
+        "src/components/proactive/ProactiveFloatingDM.tsx"
+      ],
+      "fixSummary": "--bg-glass 불투명도를 0.94(다크)/0.95(라이트)로 상향하고 ProactiveFloatingDM을 z-30으로 하향 조정",
+      "verificationMetrics": {
+        "mobile390": "header (h=57px) and bottom nav (h=65px) maintain crisp readability during vertical scroll"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-013",
+      "category": "text_collision",
+      "severity": "P0",
+      "route": "/",
+      "viewports": ["1024x900"],
+      "component": "HomePage · THREE WORLDS 3-Col Cards & Dual Promo Badges",
+      "checkItem": "1024px 태블릿에서 세 개의 세계관 카드 상단 배지와 하단 제목(DESTINY/LABEL/FRIENDS)이 서로 부딪히지 않고, '98% 할인'/'오픈 기념' 배지가 1줄을 유지하는지 확인",
+      "beforeDefect": "1024px 3열 카드(폭 ~224px)에서 aspect-[4/3] 높이가 168px로 낮아지며 2줄 상단 배지('GOOD LUCK LABEL')가 하단 h3 제목과 직접 충돌하고, '98% 할인'/'오픈 기념' 배지가 2줄로 꺾임",
+      "rootCause": "Short aspect-[4/3] card height + verbose top badges + missing whitespace-nowrap on promo badges",
+      "fixFiles": [
+        "src/pages/HomePage.tsx"
+      ],
+      "fixSummary": "세계관 카드 높이를 min-h-[260px] lg:min-h-[270px]로 확보하고 상단 배지를 단일 행 코드(DESTINY/LABEL/FRIENDS + N인)로 간결화, 프로모션 배지에 shrink-0 whitespace-nowrap 적용",
+      "verificationMetrics": {
+        "tablet1024": "card h=270px, 120.75px clear vertical gap between top badges (y=383..409.5) and heading (y=530.25..560.25); promo badges single-line h=25.25px"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-014",
+      "category": "text_collision",
+      "severity": "P1",
+      "route": "/talk/seoha?r=0, /membership",
+      "viewports": ["1024x900"],
+      "component": "TalkRoomPage Left Split Panel & MembershipPage Waitlist Eyebrow",
+      "checkItem": "1024px 태블릿 채팅방 좌측 패널의 'LIVE'/'프로필 →'/'5초 보이스 샘플'이 1글자씩 세로로 찌그러지지 않고, 멤버십 하단 앱 사전알림 영문 라벨이 어색하게 하이픈 줄바꿈되지 않는지 확인",
+      "beforeDefect": "채팅방 lg:col-span-4(폭 244px)에서 '5초 보이스 샘플'이 1글자 세로 스택으로 찌그러지고 배지가 2줄로 꺾임; 멤버십 'MOBILE APP PRE-REGISTRATION'이 PRE- / REGISTRATION으로 어색하게 줄바꿈됨",
+      "rootCause": "Narrow lg:col-span-4 split column + long eyebrow text without whitespace-nowrap",
+      "fixFiles": [
+        "src/pages/TalkRoomPage.tsx",
+        "src/components/media/VoiceWaveformPlayer.tsx",
+        "src/pages/MembershipPage.tsx"
+      ],
+      "fixSummary": "채팅방 분할 비율을 lg:col-span-5 xl:col-span-4로 확장하고 배지 whitespace-nowrap 적용, VoiceWaveformPlayer 라벨 수평 행 정렬, 멤버십 라벨을 'MOBILE APP · PRE-ORDER'(whitespace-nowrap)로 정돈",
+      "verificationMetrics": {
+        "tablet1024": "LIVE h=16.5px, 프로필 → h=31.25px, '5초 보이스 샘플' h=15.75px horizontal; 'MOBILE APP · PRE-ORDER' single-line h=17.25px"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-015",
+      "category": "regression_baseline",
+      "severity": "P1",
+      "route": "/chat",
+      "viewports": ["360x800", "390x844", "1024x900"],
+      "component": "ChatInboxPage · New Chat World Filter Strip",
+      "checkItem": "대화하기 허브의 새 대화 시작하기 세계관 필터 알약이 모바일에서 줄바꿈/잘림 없이 스크롤되는지 확인",
+      "beforeDefect": "예방적 하드닝 대상 (shrink-0 whitespace-nowrap 및 우측 여백 보강)",
+      "rootCause": "Preventive hardening for narrow viewports",
+      "fixFiles": [
+        "src/pages/ChatInboxPage.tsx"
+      ],
+      "fixSummary": "필터 알약에 shrink-0 whitespace-nowrap 및 스크롤 트랙 py-1 pr-4 적용",
+      "verificationMetrics": {
+        "allViewports": "TypeScript & Vite build clean, nowrap pill geometry verified"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-016",
+      "category": "regression_baseline",
+      "severity": "P1",
+      "route": "/fortune/report-2027",
+      "viewports": ["360x800", "390x844", "1024x900"],
+      "component": "FortunePages · 2027 Saju Report 2-Col Hero",
+      "checkItem": "2027 종합운세 12컬럼 그리드 좌우 패널 및 98% 할인 배지가 좁은 뷰포트에서 넘치거나 꺾이지 않는지 확인",
+      "beforeDefect": "예방적 하드닝 대상 (그리드 min-w-0 및 배지 nowrap 보강)",
+      "rootCause": "Preventive hardening against CSS grid min-width blowout",
+      "fixFiles": [
+        "src/pages/FortunePages.tsx"
+      ],
+      "fixSummary": "lg:col-span-7/5에 min-w-0 추가, 이벤트 배지 및 상담 상태 배지에 shrink-0 whitespace-nowrap 적용",
+      "verificationMetrics": {
+        "allViewports": "TypeScript & Vite build clean, zero overflow"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-017",
+      "category": "regression_baseline",
+      "severity": "P0",
+      "route": "/, /cast/seoha, /talk/seoha?r=0",
+      "viewports": ["1440x900"],
+      "component": "Desktop Standard Layout Regression",
+      "checkItem": "모바일·태블릿 수정 이후 데스크톱(1440x900) 2-Zone 앱 쉘, 홈, 프로필, 2분할 채팅방에 레이아웃 회귀가 없는지 확인",
+      "beforeDefect": "없음 (회귀 방지 베이스라인)",
+      "rootCause": "Baseline regression verification",
+      "fixFiles": [],
+      "fixSummary": "데스크톱 1440x900 전 라우트 회귀 검증 통과",
+      "verificationMetrics": {
+        "desktop1440": "htmlWidth=1425px, mainShiftX=0, consoleErrors=0 across /, /cast/seoha, /talk/seoha?r=0"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-018",
+      "category": "regression_baseline",
+      "severity": "P0",
+      "route": "ALL",
+      "viewports": ["360x800", "390x844", "1024x900", "1440x900"],
+      "component": "Global Horizontal Scroll Lock & Runtime Stability",
+      "checkItem": "전 라우트에서 document.documentElement.scrollWidth <= window.innerWidth 유지, 가로 휠(500, 0) 시 mainShiftX === 0, 콘솔 에러 0건 확인",
+      "beforeDefect": "수정 전 / 및 /cast/seoha 모바일에서 그리드 팽창으로 가로 오버플로우 발생",
+      "rootCause": "Fixed across all grid containers and media components",
+      "fixFiles": [
+        "src/index.css",
+        "src/components/media/VoiceWaveformPlayer.tsx",
+        "src/pages/HomePage.tsx",
+        "src/pages/CastProfilePage.tsx"
+      ],
+      "fixSummary": "전 뷰포트 가로 오버플로우 0건 및 런타임 콘솔 에러 0건 달성",
+      "verificationMetrics": {
+        "consoleErrors": 0,
+        "mainShiftX": 0
+      },
+      "status": "PASS",
+      "checked": true
+    }
+  ],
+  "history": [
+    {
+      "cycleId": "QA-CYCLE-01",
+      "date": "2026-12-18",
+      "releaseVersion": "v2.1-qa-layout-scroll",
+      "focus": "좌우 스크롤 텍스트/테두리 물림, 모바일·태블릿 레이아웃 전수 QA 및 데이터셋 구축",
+      "defectsFound": 14,
+      "defectsFixed": 14,
+      "passRate": "100% (18/18)"
+    }
+  ]
+}

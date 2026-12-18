@@ -90,11 +90,11 @@ export default function ChatInboxPage() {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-[17px] font-bold">새 대화 시작하기</h2>
-          <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar py-1 pr-4 sm:pr-0">
             <button
               type="button"
               onClick={() => setWorldFilter('all')}
-              className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border cursor-pointer ${
                 worldFilter === 'all'
                   ? 'bg-[var(--cta-bg)] text-[var(--cta-text)] border-transparent'
                   : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -107,7 +107,7 @@ export default function ChatInboxPage() {
                 key={w.id}
                 type="button"
                 onClick={() => setWorldFilter(w.id)}
-                className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border cursor-pointer ${
                   worldFilter === w.id
                     ? 'text-[#0a0a0d] border-transparent'
                     : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'

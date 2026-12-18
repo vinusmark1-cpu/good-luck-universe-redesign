@@ -36,9 +36,9 @@ export default function CastProfilePage() {
       </Link>
 
       {/* Asymmetric 2-Column Hero Profile */}
-      <div className="grid lg:grid-cols-12 gap-7 items-start">
+      <div className="grid lg:grid-cols-12 gap-7 items-start min-w-0">
         {/* Left Tall 35mm Portrait */}
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-5 min-w-0">
           <TiltCard spotColor={`${cast.accent}33`} className="rounded-[26px] overflow-hidden border border-[var(--border-strong)] bg-[#0c0b10] relative aspect-[3/4]">
             <img src={cast.image} alt={`${cast.koName} 포트레이트`} className="w-full h-full object-cover object-top" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
@@ -53,18 +53,18 @@ export default function CastProfilePage() {
             >
               <Heart className="w-5 h-5" fill={isSaved ? cast.accent : 'none'} color={isSaved ? cast.accent : '#ffffff'} />
             </button>
-            <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[11.5px]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#34d399]" /> {cast.status}
+            <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2 text-white">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[11.5px] truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#34d399] shrink-0" /> {cast.status}
               </span>
-              <span className="text-[12px] text-white/75">누적 {cast.totalChats}</span>
+              <span className="text-[12px] text-white/75 shrink-0 whitespace-nowrap">누적 {cast.totalChats}</span>
             </div>
           </TiltCard>
         </div>
 
         {/* Right Interactive Role & Voice Panel */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="space-y-3">
+        <div className="lg:col-span-7 min-w-0 space-y-6">
+          <div className="space-y-3 min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-[12px]">
               <Link to={`/worlds/${cast.worldId}`} className="font-semibold tracking-[0.14em] uppercase hover:underline" style={{ color: cast.accent }}>
                 {cast.worldBrand}
@@ -85,7 +85,7 @@ export default function CastProfilePage() {
 
             <div className="flex flex-wrap gap-2 text-[12.5px]" style={{ color: cast.accent }}>
               {cast.tags.map((t) => (
-                <span key={t} className="px-2.5 py-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                <span key={t} className="px-2.5 py-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] whitespace-nowrap">
                   {t}
                 </span>
               ))}
@@ -93,8 +93,8 @@ export default function CastProfilePage() {
           </div>
 
           {/* 4-Mode Interactive Relationship Selector */}
-          <div className="surface-card rounded-[22px] p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2">
+          <div className="surface-card rounded-[22px] p-5 space-y-4 min-w-0 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <h2 className="text-[15px] font-bold">어떤 관계로 만날까요?</h2>
               <span className="text-[11.5px] text-[var(--text-muted)]">관계별로 대화 기록이 분리 저장됩니다</span>
             </div>
@@ -109,7 +109,7 @@ export default function CastProfilePage() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setRoleIdx(idx)}
-                    className={`px-4 min-h-[40px] rounded-full text-[13px] font-semibold border transition-all cursor-pointer ${
+                    className={`shrink-0 whitespace-nowrap px-4 min-h-[40px] rounded-full text-[13px] font-semibold border transition-all cursor-pointer ${
                       active
                         ? 'text-[#0a0a0d] border-transparent'
                         : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
@@ -133,24 +133,24 @@ export default function CastProfilePage() {
               <button
                 type="button"
                 onClick={() => navigate(`/talk/${cast.id}?r=${roleIdx}`)}
-                className="shimmer-btn btn-ivory min-h-[46px] px-5 rounded-full text-[13.5px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+                className="shimmer-btn btn-ivory min-h-[46px] px-5 rounded-full text-[13.5px] font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
               >
-                <MessageCircle className="w-4 h-4" />
+                <MessageCircle className="w-4 h-4 shrink-0" />
                 <span>‘{activeRole.label}’로 대화 시작</span>
               </button>
               <button
                 type="button"
                 onClick={() => setVoiceCallOpen(true)}
-                className="btn-ghost min-h-[46px] px-4 rounded-full text-[13.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                className="btn-ghost min-h-[46px] px-4 rounded-full text-[13.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                <Phone className="w-4 h-4" style={{ color: cast.accent }} />
+                <Phone className="w-4 h-4 shrink-0" style={{ color: cast.accent }} />
                 <span>30초 보이스콜</span>
               </button>
               <Link
                 to={`/stories/${story.id}`}
-                className="btn-ghost min-h-[46px] px-4 rounded-full text-[13.5px] font-medium inline-flex items-center gap-1.5"
+                className="btn-ghost min-h-[46px] px-4 rounded-full text-[13.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
               >
-                <BookOpen className="w-4 h-4" />
+                <BookOpen className="w-4 h-4 shrink-0" />
                 <span>스토리</span>
               </Link>
             </div>
@@ -168,10 +168,10 @@ export default function CastProfilePage() {
       </div>
 
       {/* Bottom Cross-Feature Row: Linked Story + Bond Meter + Secret Letter */}
-      <div className="grid md:grid-cols-2 gap-5">
+      <div className="grid md:grid-cols-2 gap-5 min-w-0">
         <Link
           to={`/stories/${story.id}`}
-          className="surface-card rounded-[22px] overflow-hidden flex items-center gap-4 p-4 hover:border-[var(--border-strong)]"
+          className="surface-card rounded-[22px] overflow-hidden flex items-center gap-4 p-4 hover:border-[var(--border-strong)] min-w-0"
         >
           <img src={story.image} alt={story.title} className="w-24 h-24 rounded-2xl object-cover shrink-0" />
           <div className="min-w-0 space-y-1">
@@ -183,11 +183,11 @@ export default function CastProfilePage() {
           </div>
         </Link>
 
-        <div className="surface-card rounded-[22px] p-5 flex flex-col justify-between gap-4">
+        <div className="surface-card rounded-[22px] p-5 flex flex-col justify-between gap-4 min-w-0">
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[14px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
               <span className="font-bold">{cast.koName} · 나의 관계</span>
-              <span className="text-[12.5px] font-semibold" style={{ color: cast.accent }}>
+              <span className="text-[12.5px] font-semibold whitespace-nowrap" style={{ color: cast.accent }}>
                 {bond.label} ({bondScore} / {bond.nextTarget})
               </span>
             </div>
@@ -198,7 +198,7 @@ export default function CastProfilePage() {
 
           <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)] text-[12.5px]">
             <Link to="/events" className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
-              <Gift className="w-4 h-4" style={{ color: cast.accent }} />
+              <Gift className="w-4 h-4 shrink-0" style={{ color: cast.accent }} />
               <span>별빛 우체국 비밀 편지 이벤트 →</span>
             </Link>
           </div>

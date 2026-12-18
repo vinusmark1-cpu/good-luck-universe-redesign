@@ -53,7 +53,7 @@ export function ProactiveFloatingDM() {
   return (
     <aside
       aria-label="캐릭터 선제 메시지 알림"
-      className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-40 w-[calc(100vw-2rem)] max-w-[348px] rounded-[24px] border border-[var(--border-strong)] bg-[var(--bg-elevated)]/95 backdrop-blur-xl shadow-2xl p-4 space-y-3"
+      className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-30 w-[calc(100vw-2rem)] max-w-[348px] rounded-[24px] border border-[var(--border-strong)] bg-[var(--bg-elevated)]/95 backdrop-blur-xl shadow-2xl p-4 space-y-3"
     >
       {/* Top Row: Avatar + Name + Verified Badge + Close */}
       <div className="flex items-center justify-between gap-2">

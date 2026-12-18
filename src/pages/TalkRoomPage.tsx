@@ -197,9 +197,9 @@ export default function TalkRoomPage() {
     <>
       <div className="h-[calc(100vh-3.5rem)] lg:h-[calc(100vh-6.5rem)] lg:max-w-[1140px] lg:mx-auto lg:rounded-[26px] lg:border lg:border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden grid lg:grid-cols-12">
         {/* =================================================================
-            LEFT 1/3 SPLIT PORTRAIT PANEL (Desktop)
+            LEFT SPLIT PORTRAIT PANEL (Desktop)
             ================================================================= */}
-        <aside className="hidden lg:flex lg:col-span-4 relative flex-col justify-between bg-[#0c0b10] border-r border-[var(--border-subtle)] overflow-hidden">
+        <aside className="hidden lg:flex lg:col-span-5 xl:col-span-4 min-w-0 relative flex-col justify-between bg-[#0c0b10] border-r border-[var(--border-subtle)] overflow-hidden">
           <img
             src={cast.image}
             alt={`${cast.koName} 대화방 배경 포트레이트`}
@@ -207,33 +207,35 @@ export default function TalkRoomPage() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-black/30" />
 
-          <div className="relative z-10 p-5 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#34d399]" /> LIVE · {cast.group}
+          <div className="relative z-10 p-4 xl:p-5 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white shrink-0 whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#34d399]" />
+              <span>LIVE</span>
+              <span className="hidden xl:inline">· {cast.group}</span>
             </span>
             <Link
               to={`/cast/${cast.id}`}
-              className="px-3 py-1.5 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/15 text-[11.5px] text-white"
+              className="px-2.5 xl:px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/15 text-[11.5px] text-white shrink-0 whitespace-nowrap"
             >
-              프로필 보기 →
+              프로필<span className="hidden xl:inline"> 보기</span> →
             </Link>
           </div>
 
-          <div className="relative z-10 p-5 space-y-3.5">
-            <div>
-              <div className="text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: cast.accent }}>
+          <div className="relative z-10 p-4 xl:p-5 space-y-3.5 min-w-0">
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold tracking-[0.18em] uppercase truncate" style={{ color: cast.accent }}>
                 {cast.worldBrand}
               </div>
-              <h1 className="text-[30px] font-extrabold text-[#f6f4ef] leading-tight">
+              <h1 className="text-[28px] xl:text-[30px] font-extrabold text-[#f6f4ef] leading-tight">
                 {cast.name} <span className="text-[16px] font-normal text-white/75">{cast.koName}</span>
               </h1>
             </div>
 
             {/* Live Bond & Affinity Heart Level */}
             <div className="rounded-2xl bg-black/55 backdrop-blur-md border border-white/12 p-3.5 space-y-2">
-              <div className="flex items-center justify-between text-[12px] text-white">
-                <span className="font-semibold" style={{ color: cast.accent }}>♥ Lv.{affinityLevel} · {bond.label}</span>
-                <span className="text-white/70 tabular-nums">{bondScore} / {bond.nextTarget}</span>
+              <div className="flex items-center justify-between gap-2 text-[12px] text-white">
+                <span className="font-semibold truncate" style={{ color: cast.accent }}>♥ Lv.{affinityLevel} · {bond.label}</span>
+                <span className="text-white/70 tabular-nums shrink-0">{bondScore} / {bond.nextTarget}</span>
               </div>
               <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
                 <div className="h-full rounded-full transition-all duration-300" style={{ width: `${bond.progress}%`, backgroundColor: cast.accent }} />
@@ -258,12 +260,12 @@ export default function TalkRoomPage() {
         </aside>
 
         {/* =================================================================
-            RIGHT 2/3 CHAT STREAM & PROACTIVE COMPOSER
+            RIGHT CHAT STREAM & PROACTIVE COMPOSER
             ================================================================= */}
-        <section className="lg:col-span-8 min-w-0 w-full max-w-full flex flex-col h-full min-h-0 overflow-x-hidden bg-[var(--bg-canvas)]/40 relative">
+        <section className="lg:col-span-7 xl:col-span-8 min-w-0 w-full max-w-full flex flex-col h-full min-h-0 overflow-x-hidden bg-[var(--bg-canvas)]/40 relative">
           {/* Sticky Chat Header with AI Voice Call & Affinity Heart Pill */}
-          <div className="px-3.5 sm:px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <div className="px-3 sm:px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <Link
                 to="/chat"
                 aria-label="대화 목록으로 돌아가기"
@@ -274,9 +276,9 @@ export default function TalkRoomPage() {
               <img src={cast.image} alt={cast.koName} className="w-9 h-9 rounded-full object-cover object-top shrink-0" />
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[14.5px] font-bold truncate">{cast.koName}</span>
+                  <span className="text-[14.5px] font-bold shrink-0 whitespace-nowrap">{cast.koName}</span>
                   <span
-                    className="px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums shrink-0"
+                    className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums shrink-0 whitespace-nowrap"
                     style={{ backgroundColor: `${cast.accent}22`, color: cast.accent }}
                   >
                     ♥ Lv.{affinityLevel}
@@ -294,9 +296,9 @@ export default function TalkRoomPage() {
                 type="button"
                 onClick={() => setVoiceCallOpen(true)}
                 aria-label={`${cast.koName} 30초 무료 AI 보이스콜`}
-                className="min-h-[36px] px-3 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--world-destiny)] text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="min-h-[36px] px-2.5 sm:px-3 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--world-destiny)] text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                <Phone className="w-3.5 h-3.5" style={{ color: cast.accent }} />
+                <Phone className="w-3.5 h-3.5 shrink-0" style={{ color: cast.accent }} />
                 <span className="hidden sm:inline">보이스콜</span>
                 <span className="text-[10.5px] text-[var(--text-muted)]">30s</span>
               </button>
@@ -327,14 +329,14 @@ export default function TalkRoomPage() {
           {mobileBannerOpen && (
             <div className="lg:hidden relative h-24 shrink-0 overflow-hidden border-b border-[var(--border-subtle)] bg-[#0c0b10]">
               <img src={cast.heroImage ?? cast.image} alt={cast.koName} className="w-full h-full object-cover object-[70%_25%] opacity-70" />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/50 to-transparent flex items-center justify-between px-4">
-                <div className="text-white min-w-0 pr-2">
-                  <div className="text-[10.5px] font-semibold tracking-[0.14em]" style={{ color: cast.accent }}>
-                    {cast.group} · ♥ {bond.label}
+              <div className="absolute inset-0 bg-gradient-to-r from-black/92 via-black/65 to-black/25 flex items-center justify-between gap-3 px-4">
+                <div className="text-white min-w-0 flex-1 pr-1">
+                  <div className="text-[10.5px] font-semibold tracking-[0.14em] truncate" style={{ color: cast.accent }}>
+                    {cast.group} · ♥ Lv.{affinityLevel} {bond.label}
                   </div>
-                  <div className="text-[13px] font-serif-kr mt-0.5 text-white/90 line-clamp-1">{cast.quote}</div>
+                  <div className="text-[13px] font-serif-kr mt-0.5 text-white/90 truncate">{cast.quote}</div>
                 </div>
-                <Link to={`/cast/${cast.id}`} className="shrink-0 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] text-white">
+                <Link to={`/cast/${cast.id}`} className="shrink-0 whitespace-nowrap px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/25 text-[11px] text-white">
                   프로필
                 </Link>
               </div>
@@ -497,14 +499,14 @@ export default function TalkRoomPage() {
           </div>
 
           {/* Quick-Reply Suggestion Chips */}
-          <div className="px-3.5 sm:px-4 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/80 shrink-0">
-            <div className="flex gap-2 overflow-x-auto no-scrollbar chip-fade-mask pr-6">
+          <div className="px-3.5 sm:px-4 py-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 shrink-0">
+            <div className="flex gap-2 overflow-x-auto no-scrollbar chip-fade-mask py-0.5 pr-4">
               {quickReplies.map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => handleSend(q)}
-                  className="shrink-0 px-3.5 py-1.5 rounded-full text-[12.5px] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                  className="shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-[12.5px] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                 >
                   {q}
                 </button>

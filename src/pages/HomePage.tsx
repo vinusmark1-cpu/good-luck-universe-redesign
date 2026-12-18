@@ -215,42 +215,42 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar pb-1 md:pb-0">
+        <div className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar pb-1 pr-4 md:pb-0 md:pr-0">
           {WORLDS.map((w) => (
             <TiltCard
               key={w.id}
               spotColor={`${w.accent}33`}
-              className="snap-start shrink-0 w-[82vw] sm:w-[60vw] md:w-auto rounded-[22px] overflow-hidden border border-[var(--border-subtle)] bg-[#0f0e12]"
+              className="snap-start shrink-0 w-[80vw] sm:w-[60vw] md:w-auto min-w-0 rounded-[22px] overflow-hidden border border-[var(--border-subtle)] bg-[#0f0e12]"
             >
-              <Link to={`/worlds/${w.id}`} className="group block relative aspect-[4/3] overflow-hidden">
+              <Link to={`/worlds/${w.id}`} className="group block relative min-h-[240px] md:min-h-[260px] lg:min-h-[270px] overflow-hidden">
                 <img
                   src={w.image}
                   alt={w.brand}
                   loading="lazy"
                   decoding="async"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0b0a0d] via-[#0b0a0d]/35 to-transparent" />
-                <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between text-[11px]">
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0b0a0d] via-[#0b0a0d]/45 to-[#0b0a0d]/20" />
+                <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 text-[11px]">
                   <span
-                    className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border font-semibold tracking-[0.12em] uppercase"
+                    className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border font-semibold tracking-[0.12em] uppercase"
                     style={{ borderColor: `${w.accent}55`, color: w.accent }}
                   >
-                    {w.brand}
+                    {w.code}
                   </span>
-                  <span className="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white/90">
-                    캐스트 {w.castCount}인
+                  <span className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white/90">
+                    {w.castCount}인
                   </span>
                 </div>
                 <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-2">
-                  <div>
-                    <h3 className="font-serif-kr text-[24px] font-bold tracking-[0.06em] text-[#f6f4ef]">{w.code}</h3>
-                    <p className="mt-0.5 text-[13px] text-[#ddd6ca]">{w.tagline}</p>
-                    <p className="mt-1 text-[11px] tracking-[0.1em] uppercase" style={{ color: w.accent }}>
-                      {w.groups.join(' · ')} · {w.castCount}인
+                  <div className="min-w-0">
+                    <h3 className="font-serif-kr text-[22px] lg:text-[24px] font-bold tracking-[0.06em] text-[#f6f4ef] leading-tight">{w.code}</h3>
+                    <p className="mt-1 text-[12.5px] lg:text-[13px] text-[#ddd6ca] line-clamp-2">{w.tagline}</p>
+                    <p className="mt-1 text-[10.5px] tracking-[0.1em] uppercase truncate" style={{ color: w.accent }}>
+                      {w.groups.join(' · ')}
                     </p>
                   </div>
-                  <span className="w-9 h-9 rounded-full border border-white/25 bg-black/40 text-white flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 lg:w-9 lg:h-9 rounded-full border border-white/25 bg-black/45 text-white flex items-center justify-center shrink-0">
                     →
                   </span>
                 </div>
@@ -277,7 +277,7 @@ export default function HomePage() {
         </div>
 
         {/* 5-Cast Selector Pills */}
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="인기 캐스트 선택">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar py-1 pr-4" role="tablist" aria-label="인기 캐스트 선택">
           {CASTS.map((c, idx) => (
             <button
               key={c.id}
@@ -285,13 +285,13 @@ export default function HomePage() {
               role="tab"
               aria-selected={idx === spotIdx}
               onClick={() => setSpotIdx(idx)}
-              className={`shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-2xl border transition-all cursor-pointer ${
+              className={`shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-2xl border transition-all cursor-pointer whitespace-nowrap ${
                 idx === spotIdx
                   ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)]'
                   : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] opacity-75 hover:opacity-100'
               }`}
             >
-              <img src={c.image} alt={c.koName} className="w-8 h-8 rounded-full object-cover object-top" />
+              <img src={c.image} alt={c.koName} className="w-8 h-8 rounded-full object-cover object-top shrink-0" />
               <div className="text-left">
                 <div className="text-[12px] font-bold leading-tight">{c.num} {c.name}</div>
                 <div className="text-[10.5px] text-[var(--text-muted)]">{c.group}</div>
@@ -301,8 +301,8 @@ export default function HomePage() {
         </div>
 
         {/* Active Spotlight Card */}
-        <div className="surface-card rounded-[26px] overflow-hidden grid lg:grid-cols-12">
-          <div className="lg:col-span-5 relative min-h-[340px] lg:min-h-[430px] bg-[#0c0b10]">
+        <div className="surface-card rounded-[26px] overflow-hidden grid lg:grid-cols-12 min-w-0">
+          <div className="lg:col-span-5 min-w-0 relative min-h-[340px] lg:min-h-[430px] bg-[#0c0b10]">
             <img
               src={spotlight.image}
               alt={`${spotlight.koName} 실사 포트레이트`}
@@ -311,7 +311,7 @@ export default function HomePage() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/25" />
             <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white whitespace-nowrap">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#34d399]" /> LIVE · {spotlight.liveCount}명
               </span>
               <button
@@ -335,16 +335,16 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-7 p-5 md:p-8 flex flex-col justify-between gap-5">
-            <div className="space-y-4">
+          <div className="lg:col-span-7 min-w-0 p-5 md:p-8 flex flex-col justify-between gap-5">
+            <div className="space-y-4 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold border" style={{ borderColor: spotlight.accent, color: spotlight.accent }}>
+                <span className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-semibold border" style={{ borderColor: spotlight.accent, color: spotlight.accent }}>
                   {spotlight.group}
                 </span>
                 <span className="text-[11px] tracking-[0.16em] uppercase text-[var(--text-muted)]">{spotlight.worldBrand}</span>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-[30px] md:text-[36px] font-extrabold tracking-[-0.03em] leading-none">
                   {spotlight.name} <span className="text-[18px] font-medium text-[var(--text-muted)] ml-1">{spotlight.koName}</span>
                 </h3>
@@ -362,11 +362,11 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
-              <Link to={`/talk/${spotlight.id}`} className="btn-ivory min-h-[44px] px-5 rounded-full text-[13.5px] font-semibold inline-flex items-center gap-2">
+              <Link to={`/talk/${spotlight.id}`} className="btn-ivory min-h-[44px] px-5 rounded-full text-[13.5px] font-semibold inline-flex items-center gap-2 whitespace-nowrap">
                 <MessageCircle className="w-4 h-4" />
                 <span>{spotlight.koName}와 바로 대화</span>
               </Link>
-              <Link to={`/cast/${spotlight.id}`} className="btn-ghost min-h-[44px] px-4 rounded-full text-[13.5px] font-medium inline-flex items-center">
+              <Link to={`/cast/${spotlight.id}`} className="btn-ghost min-h-[44px] px-4 rounded-full text-[13.5px] font-medium inline-flex items-center whitespace-nowrap">
                 프로필 · 관계 선택 →
               </Link>
             </div>
@@ -395,7 +395,7 @@ export default function HomePage() {
             <Link
               key={st.id}
               to={`/stories/${st.id}`}
-              className="surface-card group rounded-[20px] overflow-hidden flex flex-col hover:border-[var(--border-strong)]"
+              className="surface-card group rounded-[20px] overflow-hidden flex flex-col hover:border-[var(--border-strong)] min-w-0"
             >
               <div className="relative aspect-[16/10] overflow-hidden bg-[#0e0d12]">
                 <img src={st.image} alt={st.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -423,11 +423,11 @@ export default function HomePage() {
       <section aria-label="핵심 이벤트 및 운세" className="grid md:grid-cols-2 gap-4">
         <Link
           to="/fortune/report-2027"
-          className="surface-card rounded-[24px] p-6 flex flex-col justify-between gap-5 hover:border-[var(--world-destiny)]/60 group"
+          className="surface-card rounded-[24px] p-6 flex flex-col justify-between gap-5 hover:border-[var(--world-destiny)]/60 group min-w-0"
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-[11.5px]">
-              <span className="px-2.5 py-1 rounded-full bg-[var(--world-destiny)] text-[#0a0a0d] font-bold">98% 할인</span>
+            <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
+              <span className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full bg-[var(--world-destiny)] text-[#0a0a0d] font-bold">98% 할인</span>
               <span className="text-[var(--world-destiny)] font-semibold tracking-[0.14em] uppercase">SAJU BOYS EDITION</span>
             </div>
             <h3 className="text-[22px] font-extrabold leading-snug">
@@ -439,18 +439,18 @@ export default function HomePage() {
             </div>
           </div>
           <div className="flex items-center justify-between text-[13px] font-semibold text-[var(--world-destiny)]">
-            <span className="inline-flex items-center gap-1.5"><Sparkles className="w-4 h-4" /> 1-Step 무료 맛보기 & 상담관 5인</span>
-            <span className="group-hover:translate-x-1 transition-transform">→</span>
+            <span className="inline-flex items-center gap-1.5"><Sparkles className="w-4 h-4 shrink-0" /> 1-Step 무료 맛보기 & 상담관 5인</span>
+            <span className="group-hover:translate-x-1 transition-transform shrink-0">→</span>
           </div>
         </Link>
 
         <Link
           to="/events"
-          className="surface-card rounded-[24px] p-6 flex flex-col justify-between gap-5 hover:border-[var(--world-friends)]/60 group"
+          className="surface-card rounded-[24px] p-6 flex flex-col justify-between gap-5 hover:border-[var(--world-friends)]/60 group min-w-0"
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-[11.5px]">
-              <span className="px-2.5 py-1 rounded-full bg-[var(--world-friends)] text-[#0a0a0d] font-bold">오픈 기념</span>
+            <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
+              <span className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full bg-[var(--world-friends)] text-[#0a0a0d] font-bold">오픈 기념</span>
               <span className="text-[var(--world-friends)] font-semibold tracking-[0.14em] uppercase">GOOD LUCK FRIENDS · 별빛 우체국</span>
             </div>
             <h3 className="text-[22px] font-extrabold leading-snug">

@@ -64,7 +64,7 @@ export function MomentsBar() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3.5 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex items-center gap-3.5 overflow-x-auto no-scrollbar py-1.5 px-1 pr-4">
           {MOMENTS.map((m) => {
             const cast = getCastById(m.castId);
             const isViewed = viewedMomentIds.includes(m.castId);

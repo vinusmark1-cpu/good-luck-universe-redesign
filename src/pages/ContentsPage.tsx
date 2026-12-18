@@ -126,13 +126,13 @@ export default function ContentsPage() {
 
       {/* Filterable Editorial & News List */}
       <section className="space-y-4">
-        <div className="flex gap-2 overflow-x-auto no-scrollbar">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar py-1 pr-4">
           {(['ALL', 'COMEBACK', 'PHOTOCARD', 'GUIDE', 'NEWS'] as const).map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCatFilter(cat)}
-              className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border cursor-pointer ${
                 catFilter === cat
                   ? 'bg-[var(--cta-bg)] text-[var(--cta-text)] border-transparent'
                   : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'

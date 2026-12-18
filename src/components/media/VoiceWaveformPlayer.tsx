@@ -130,38 +130,40 @@ export function VoiceWaveformPlayer({
   const sec = Math.floor(progress * 5);
 
   return (
-    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 sm:p-4 space-y-2.5">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={togglePlay}
-            aria-label={`${castName} 5초 보이스 미리듣기`}
-            className="w-10 h-10 shrink-0 rounded-full bg-[var(--cta-bg)] text-[var(--cta-text)] flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
-          >
-            {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
-          </button>
-          <div className="min-w-0">
-            <div className="text-[11px] font-semibold tracking-[0.08em] uppercase text-[var(--text-muted)]">
+    <div className="min-w-0 w-full max-w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 sm:p-4 space-y-2.5">
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={togglePlay}
+          aria-label={`${castName} 5초 보이스 미리듣기`}
+          className="w-10 h-10 shrink-0 rounded-full bg-[var(--cta-bg)] text-[var(--cta-text)] flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
+        >
+          {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+        </button>
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <span className="text-[10.5px] font-semibold tracking-[0.06em] uppercase text-[var(--text-muted)] truncate">
               {label}
-            </div>
-            <p className="font-serif-kr text-[13.5px] sm:text-[14px] text-[var(--text-primary)] truncate">
-              {quote}
-            </p>
+            </span>
+            <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] shrink-0 whitespace-nowrap">
+              0:0{sec} / 0:05
+            </span>
           </div>
+          <p className="font-serif-kr text-[13px] sm:text-[14px] text-[var(--text-primary)] truncate">
+            {quote}
+          </p>
         </div>
-        <span className="text-[11.5px] font-mono tabular-nums text-[var(--text-muted)] shrink-0">
-          0:0{sec} / 0:05
-        </span>
       </div>
-      <canvas
-        ref={canvasRef}
-        width={compact ? 360 : 520}
-        height={compact ? 34 : 40}
-        onClick={togglePlay}
-        className="w-full h-[36px] block rounded-lg cursor-pointer"
-        aria-label="보이스 오디오 파형"
-      />
+      <div className="w-full max-w-full overflow-hidden rounded-lg">
+        <canvas
+          ref={canvasRef}
+          width={compact ? 320 : 480}
+          height={compact ? 32 : 38}
+          onClick={togglePlay}
+          className="w-full max-w-full h-[34px] block cursor-pointer"
+          aria-label="보이스 오디오 파형"
+        />
+      </div>
     </div>
   );
 }

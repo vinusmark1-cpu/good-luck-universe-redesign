@@ -92,7 +92,7 @@ export default function EventsPage() {
             </div>
 
             {/* 5 Envelope Slots */}
-            <div className="flex items-center gap-3 overflow-x-auto no-scrollbar py-1">
+            <div className="flex items-center justify-between sm:justify-start gap-2 sm:gap-3 py-1">
               {SECRET_LETTERS.map((m) => {
                 const cast = getCastById(m.castId);
                 const done = isMissionCompleted(m.castId);
@@ -104,7 +104,7 @@ export default function EventsPage() {
                     disabled={!done}
                     onClick={() => handleOpenLetter(m)}
                     title={done ? `${cast.koName} 편지 열기` : `${cast.koName}: ${m.requirement}`}
-                    className={`w-14 h-14 rounded-full border flex items-center justify-center shrink-0 overflow-hidden transition-all ${
+                    className={`w-11 h-11 sm:w-14 sm:h-14 rounded-full border flex items-center justify-center shrink-0 overflow-hidden transition-all ${
                       claimed
                         ? 'border-[var(--world-destiny)] ring-2 ring-[var(--world-destiny)]/40 cursor-pointer'
                         : done
@@ -115,9 +115,9 @@ export default function EventsPage() {
                     {claimed ? (
                       <img src={cast.image} alt={`${cast.koName} 편지`} className="w-full h-full object-cover object-top" />
                     ) : done ? (
-                      <MailOpen className="w-5 h-5" />
+                      <MailOpen className="w-4 h-4 sm:w-5 sm:h-5" />
                     ) : (
-                      <Mail className="w-5 h-5" />
+                      <Mail className="w-4 h-4 sm:w-5 sm:h-5" />
                     )}
                   </button>
                 );
@@ -132,7 +132,7 @@ export default function EventsPage() {
             const done = isMissionCompleted(m.castId);
             const claimed = claimedLetters.includes(m.castId);
             return (
-              <div key={m.castId} className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between gap-3.5">
+              <div key={m.castId} className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-4 flex flex-col justify-between gap-3.5 min-w-0">
                 <div className="flex items-start gap-3">
                   <img src={cast.image} alt={cast.koName} className="w-11 h-11 rounded-full object-cover object-top shrink-0" />
                   <div className="min-w-0">
@@ -166,12 +166,12 @@ export default function EventsPage() {
       {/* =================================================================
           2. GOOD LUCK FRIENDS VIP EXCLUSIVE EVENT (Zero-Overlap 3D Pass)
           ================================================================= */}
-      <article className="surface-card rounded-[28px] overflow-hidden grid lg:grid-cols-12 gap-8 p-6 md:p-9 items-center">
-        <div className="lg:col-span-7 space-y-5">
+      <article className="surface-card rounded-[28px] overflow-hidden grid lg:grid-cols-12 gap-8 p-6 md:p-9 items-center min-w-0">
+        <div className="lg:col-span-7 min-w-0 space-y-5">
           <div className="flex flex-wrap items-center gap-2 text-[12px]">
-            <span className="px-3 py-1 rounded-full bg-[var(--world-friends)] text-[#0a0a0d] font-bold">오픈 기념 이벤트</span>
-            <span className="px-3 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]">30대 여성 한정</span>
-            <span className="px-3 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] tabular-nums">12.16 – 01.15</span>
+            <span className="shrink-0 whitespace-nowrap px-3 py-1 rounded-full bg-[var(--world-friends)] text-[#0a0a0d] font-bold">오픈 기념 이벤트</span>
+            <span className="shrink-0 whitespace-nowrap px-3 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]">30대 여성 한정</span>
+            <span className="shrink-0 whitespace-nowrap px-3 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] tabular-nums">12.16 – 01.15</span>
           </div>
 
           <div>
@@ -209,7 +209,7 @@ export default function EventsPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-5 min-w-0 space-y-4">
           <div className="relative rounded-2xl overflow-hidden border border-[var(--border-strong)] aspect-[4/3] bg-[#0e0c10]">
             <img src="/assets/world_friends.webp" alt="GOOD LUCK FRIENDS 자정의 라운지" className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />

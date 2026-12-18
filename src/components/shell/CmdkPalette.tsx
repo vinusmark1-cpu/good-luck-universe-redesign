@@ -63,19 +63,19 @@ export function CmdkPalette({ open, onOpenChange }: CmdkPaletteProps) {
         if (e.target === e.currentTarget) onOpenChange(false);
       }}
     >
-      <Command className="w-full max-w-[580px] rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-2xl overflow-hidden">
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--border-subtle)]">
+      <Command className="w-full max-w-[580px] min-w-0 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-2xl overflow-hidden">
+        <div className="flex items-center gap-2.5 px-3.5 sm:px-4 py-3 border-b border-[var(--border-subtle)] min-w-0">
           <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
           <Command.Input
             autoFocus
-            placeholder="캐스트 이름, 세계관(DESTINY/LABEL/FRIENDS), 운세·스토리 검색..."
-            className="flex-1 bg-transparent text-[14.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            placeholder="캐스트, 세계관, 운세·스토리 검색..."
+            className="flex-1 min-w-0 w-full bg-transparent text-[14px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           <button
             type="button"
             onClick={() => onOpenChange(false)}
             aria-label="검색 닫기"
-            className="w-8 h-8 rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 shrink-0 rounded-lg border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

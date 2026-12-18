@@ -42,11 +42,11 @@ export default function StoriesPage() {
       </div>
 
       {/* World Filter */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar py-1 pr-4">
         <button
           type="button"
           onClick={() => setWorldFilter('all')}
-          className={`px-4 py-2 rounded-full text-[13px] font-semibold border cursor-pointer ${
+          className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-[13px] font-semibold border cursor-pointer ${
             worldFilter === 'all'
               ? 'bg-[var(--cta-bg)] text-[var(--cta-text)] border-transparent'
               : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -59,7 +59,7 @@ export default function StoriesPage() {
             key={w.id}
             type="button"
             onClick={() => setWorldFilter(w.id)}
-            className={`px-4 py-2 rounded-full text-[13px] font-semibold border cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-[13px] font-semibold border cursor-pointer ${
               worldFilter === w.id
                 ? 'text-[#0a0a0d] border-transparent'
                 : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'

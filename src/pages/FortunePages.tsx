@@ -116,12 +116,12 @@ export function Report2027Page() {
       </Link>
 
       {/* Hero Promo Card */}
-      <section className="surface-card rounded-[28px] overflow-hidden grid lg:grid-cols-12 gap-8 p-6 md:p-10 items-center">
-        <div className="lg:col-span-7 space-y-5">
+      <section className="surface-card rounded-[28px] overflow-hidden grid lg:grid-cols-12 gap-8 p-6 md:p-10 items-center min-w-0">
+        <div className="lg:col-span-7 min-w-0 space-y-5">
           <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
-            <span className="tracking-[0.18em] uppercase text-[var(--world-destiny)] font-semibold">— GOOD LUCK EVENT</span>
-            <span className="px-2.5 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]">SAJU BOYS EDITION</span>
-            <span className="px-2.5 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]">상담관 5인 공동 집필</span>
+            <span className="tracking-[0.18em] uppercase text-[var(--world-destiny)] font-semibold whitespace-nowrap">— GOOD LUCK EVENT</span>
+            <span className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]">SAJU BOYS EDITION</span>
+            <span className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]">상담관 5인 공동 집필</span>
           </div>
 
           <h1 className="text-[28px] sm:text-[36px] font-extrabold leading-[1.24] tracking-[-0.03em]">
@@ -131,7 +131,7 @@ export function Report2027Page() {
           <div className="flex flex-wrap items-baseline gap-3">
             <span className="text-[17px] line-through text-[var(--text-muted)]">50,000원</span>
             <span className="text-[36px] font-extrabold tracking-[-0.03em]">1,000원</span>
-            <span className="px-2.5 py-1 rounded-md text-[12px] font-bold bg-[var(--world-destiny)] text-[#0a0a0d]">98% 할인</span>
+            <span className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-md text-[12px] font-bold bg-[var(--world-destiny)] text-[#0a0a0d]">98% 할인</span>
           </div>
 
           <p className="text-[14.5px] leading-[1.7] text-[var(--text-secondary)]">
@@ -141,7 +141,7 @@ export function Report2027Page() {
           {/* 1-Step Free Preview Form */}
           <form onSubmit={handlePreview} className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-3.5">
             <div className="text-[13px] font-bold flex items-center gap-1.5 text-[var(--world-destiny)]">
-              <Flame className="w-4 h-4" /> 서하의 2027 첫 마디 무료 미리보기
+              <Flame className="w-4 h-4 shrink-0" /> 서하의 2027 첫 마디 무료 미리보기
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="text-[12px] text-[var(--text-muted)] space-y-1 block">
@@ -193,13 +193,13 @@ export function Report2027Page() {
         </div>
 
         {/* Right Arched Seoha Visual */}
-        <div className="lg:col-span-5 flex flex-col items-center">
+        <div className="lg:col-span-5 min-w-0 flex flex-col items-center">
           <div className="w-full max-w-[330px] space-y-3">
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--world-destiny-soft)] text-[var(--world-destiny)] font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--world-destiny)]" /> 촛불 켜짐 · 상담 대기
+            <div className="flex items-center justify-between gap-2 text-[12px]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--world-destiny-soft)] text-[var(--world-destiny)] font-medium whitespace-nowrap">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--world-destiny)] shrink-0" /> 촛불 켜짐 · 상담 대기
               </span>
-              <span className="text-[var(--text-muted)]">명리 상담가 서하</span>
+              <span className="text-[var(--text-muted)] whitespace-nowrap">명리 상담가 서하</span>
             </div>
             <div className="relative rounded-t-[165px] rounded-b-[20px] overflow-hidden border border-[var(--border-strong)] aspect-[3/4] bg-[#0e0c10]">
               <img src={seoha.image} alt="명리 상담가 서하" className="w-full h-full object-cover object-top" />

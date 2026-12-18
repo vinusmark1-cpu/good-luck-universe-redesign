@@ -12,7 +12,7 @@
   --bg-rail: #0c0c10;
   --bg-elevated: #111116;
   --bg-surface: #17171e;
-  --bg-glass: rgba(12, 12, 16, 0.82);
+  --bg-glass: rgba(10, 10, 14, 0.94);
   --border-subtle: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.18);
 
@@ -39,7 +39,7 @@ html[data-theme="light"] {
   --bg-rail: #efece6;
   --bg-elevated: #ffffff;
   --bg-surface: #f1eee8;
-  --bg-glass: rgba(255, 255, 255, 0.86);
+  --bg-glass: rgba(255, 255, 255, 0.95);
   --border-subtle: rgba(20, 18, 22, 0.09);
   --border-strong: rgba(20, 18, 22, 0.18);
 
@@ -229,10 +229,9 @@ html[data-theme="light"] .btn-ghost:hover {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-/* Right-edge soft fade for horizontal quick-reply chips */
+/* Horizontal quick-reply track without darkening final chip text */
 .chip-fade-mask {
-  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
-  mask-image: linear-gradient(90deg, #000 0%, #000 88%, transparent 100%);
+  scroll-padding-inline: 12px;
 }
 
 /* Global Reduced Motion (OS + Left Rail Toggle) */

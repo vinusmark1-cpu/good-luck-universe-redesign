@@ -156,10 +156,10 @@ export default function MembershipPage() {
       </div>
 
       {/* Mobile App Waitlist Section */}
-      <section className="surface-card rounded-[24px] p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-1.5 max-w-[500px]">
-          <div className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold tracking-[0.18em] uppercase text-[var(--world-label)]">
-            <Smartphone className="w-4 h-4" /> MOBILE APP PRE-REGISTRATION
+      <section className="surface-card rounded-[24px] p-6 md:p-8 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+        <div className="space-y-1.5 max-w-[500px] min-w-0">
+          <div className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold tracking-[0.16em] uppercase text-[var(--world-label)] whitespace-nowrap">
+            <Smartphone className="w-4 h-4 shrink-0" /> MOBILE APP · PRE-ORDER
           </div>
           <h2 className="text-[20px] font-extrabold">알림과 보이스 레터는 앱에서 먼저 도착합니다.</h2>
           <p className="text-[13.5px] text-[var(--text-secondary)]">
@@ -167,7 +167,7 @@ export default function MembershipPage() {
           </p>
         </div>
 
-        <form onSubmit={handleWaitlist} className="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto">
+        <form onSubmit={handleWaitlist} className="flex flex-col sm:flex-row gap-2.5 w-full xl:w-auto shrink-0">
           <input
             type="email"
             required
