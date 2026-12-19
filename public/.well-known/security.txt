@@ -1,0 +1,6 @@
+# GOOD LUCK UNIVERSE — Security Vulnerability Disclosure (RFC 9116)
+# Please report vulnerabilities privately; do not open public issues.
+Contact: https://github.com/vinusmark1-cpu/good-luck-universe-redesign/security/advisories/new
+Expires: 2027-12-18T00:00:00.000Z
+Preferred-Languages: ko, en
+Canonical: https://good-luck-universe-redesign.vercel.app/.well-known/security.txt

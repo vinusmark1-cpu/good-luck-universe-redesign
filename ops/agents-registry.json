@@ -1,9 +1,11 @@
 {
-  "version": "2.2.0",
+  "version": "2.3.0",
   "timezone": "Asia/Seoul",
   "guardrails": {
     "deployFreezeHoursKst": [21, 22, 23, 0],
+    "fridayFreezeStartKst": "17:30",
     "weekendDeployFreeze": true,
+    "failClosedOnInvalidInput": true,
     "autoRollbackErrorRatePct": 1.0,
     "autoRollbackWindowMinutes": 3,
     "dailyFinopsCapUsd": 50,
@@ -60,7 +62,7 @@
       "accent": "#fbbf24",
       "cronKst": "모든 PR 즉시 + 매일 03:30 KST",
       "mission": "qa/qa-dataset.json 기반 4개 뷰포트(360/390/1024/1440) 시각·가로스크롤·콘솔 회귀 검증, 100% PASS 시만 머지 허용",
-      "sampleAction": "qa/qa-dataset.json 18/18 PASS · mainShiftX=0 · SAST XSS 싱크 0건 통과"
+      "sampleAction": "qa/qa-dataset.json 22/22 PASS · mainShiftX=0 · SAST XSS 싱크 0건 통과"
     },
     {
       "id": "cs-retention",
@@ -117,14 +119,34 @@
     { "window": "23:30–23:59", "label": "일일 오너 요약 브리핑", "agents": ["Commander", "FinOps"], "mode": "briefing", "detail": "매출·유입·CS·보안·배포 1페이지 요약 + L3 승인 대기 안건 전달" }
   ],
   "securityPosture": [
-    { "id": "SEC-01", "severity": "High", "title": "OWASP 7대 HTTP 보안 헤더 + SPA 딥링크 200", "status": "FIXED" },
-    { "id": "SEC-02", "severity": "High", "title": "서버 RLS DB 스키마 · 쿠폰/30초 통화 쿼터 RPC", "status": "READY_FOR_KEYS" },
-    { "id": "SEC-03", "severity": "High", "title": "OWASP LLM 프롬프트 인젝션 · 위기 발화 가드레일", "status": "FIXED" },
+    { "id": "SEC-01", "severity": "High", "title": "OWASP 7대 HTTP 보안 헤더 + SPA 딥링크 200 + qa-gate 지시문 강도 검증", "status": "FIXED" },
+    { "id": "SEC-02", "severity": "High", "title": "서버 RLS DB 스키마 · 쿠폰/30초 통화 쿼터 RPC (002 하드닝 반영)", "status": "READY_FOR_KEYS" },
+    { "id": "SEC-03", "severity": "High", "title": "OWASP LLM 프롬프트 인젝션 · 위기 발화 가드레일 (NFKC · 한/영)", "status": "FIXED" },
     { "id": "SEC-04", "severity": "Medium", "title": "Pretendard CDN SHA-384 SRI + crossorigin", "status": "FIXED" },
-    { "id": "SEC-05", "severity": "Medium", "title": "Zustand 스키마 검증 merge + 최상위 ErrorBoundary", "status": "FIXED" },
-    { "id": "SEC-06", "severity": "Medium", "title": "TalkRoom ?r= 엄격 정수 검증 (크래시 차단)", "status": "FIXED" },
+    { "id": "SEC-05", "severity": "Medium", "title": "Zustand 중첩 원소 검증 merge + __proto__ 차단 + ErrorBoundary 자동 복구", "status": "FIXED" },
+    { "id": "SEC-06", "severity": "Medium", "title": "TalkRoom/Inbox 역할 인덱스 엄격 정수 검증", "status": "FIXED" },
     { "id": "SEC-08", "severity": "Low", "title": "입력 500자 제한 + QuotaExceededError 방어", "status": "FIXED" },
-    { "id": "SEC-09", "severity": "Low", "title": ".gitignore .env*/키 파일 차단 + .env.example", "status": "FIXED" },
-    { "id": "SEC-11", "severity": "Low", "title": "2단계 데이터 삭제 확인 + localStorage 완전 제거", "status": "FIXED" }
+    { "id": "SEC-09", "severity": "Low", "title": ".gitignore 시크릿/인증서 패턴 확장 + 추적 파일 시크릿 검사", "status": "FIXED" },
+    { "id": "SEC-11", "severity": "Low", "title": "2단계 데이터 삭제 확인 + localStorage 완전 제거", "status": "FIXED" },
+    { "id": "CRIT-01", "severity": "Critical", "title": "profiles 컬럼 권한 승격 차단 (GRANT UPDATE(nickname) + 가드 트리거)", "status": "READY_FOR_KEYS" },
+    { "id": "CRIT-02", "severity": "Critical", "title": "coupons RLS 활성화 + REVOKE ALL + 코드/기간/한도 CHECK", "status": "READY_FOR_KEYS" },
+    { "id": "CRIT-03", "severity": "Critical", "title": "DoW 방어: FinOps Fail-Closed + 원자적 선차감 · 보이스 리스 RPC", "status": "READY_FOR_KEYS" },
+    { "id": "HIGH-01", "severity": "High", "title": "CI/CD 최소권한 (issues:write·npm ci 제거, persist-credentials:false)", "status": "FIXED" },
+    { "id": "HIGH-02", "severity": "High", "title": "배포 동결 단일 규칙 (금 17:30 KST) + Invalid Date Fail-Closed", "status": "FIXED" },
+    { "id": "HIGH-03", "severity": "High", "title": "채팅/기억 클라이언트 쓰기 차단 + 복합 FK (thread_id, user_id)", "status": "READY_FOR_KEYS" },
+    { "id": "HIGH-04", "severity": "High", "title": "redeem_coupon_safe service_role 전용 · 단일 에러 · 혜택 반영 · 재가입 악용 해시", "status": "READY_FOR_KEYS" },
+    { "id": "HIGH-05", "severity": "High", "title": "on_auth_user_created 가입 트리거 + 대기열 이메일 정규화", "status": "READY_FOR_KEYS" },
+    { "id": "HIGH-06", "severity": "High", "title": "/ops Cloudflare Access + FIDO2 MFA 격리 (robots.txt 노출 제거 완료)", "status": "INFRA_PENDING" },
+    { "id": "HIGH-07", "severity": "High", "title": "Cloudflare WAF · Turnstile · Upstash Redis 레이트리밋", "status": "INFRA_PENDING" },
+    { "id": "HIGH-08", "severity": "High", "title": "Supabase PITR + 교차계정 S3 Object Lock 불변 백업", "status": "INFRA_PENDING" },
+    { "id": "HIGH-09", "severity": "High", "title": "에이전트별 최소권한 시크릿 분리 · 90일 키 로테이션", "status": "INFRA_PENDING" },
+    { "id": "HIGH-10", "severity": "High", "title": "대역외(Out-of-Band) 오너 Break-Glass 킬스위치", "status": "INFRA_PENDING" },
+    { "id": "MED-F04", "severity": "Medium", "title": "위기/인젝션 발화 시 호감도·축하 모달 차단 + Moments 가드레일", "status": "FIXED" },
+    { "id": "MED-F05", "severity": "Medium", "title": "NFKC 정규화 · 제로폭/Bidi/C1 제어문자 제거", "status": "FIXED" },
+    { "id": "MED-F06", "severity": "Medium", "title": "쿠폰 어댑터 Fail-Closed + 텔레메트리 쿠폰 코드 마스킹", "status": "FIXED" },
+    { "id": "MED-GHA", "severity": "Medium", "title": "GitHub Actions timeout · concurrency · 전체 npm audit · CODEOWNERS", "status": "FIXED" },
+    { "id": "MED-QA", "severity": "Medium", "title": "qa-gate SAST 확장 · 라이브 Origin/타임아웃 · 데이터셋 22건 일치", "status": "FIXED" },
+    { "id": "MEDIUM-01", "severity": "Medium", "title": "ops_audit_logs 불변 트리거 + SHA-256 해시 체인", "status": "READY_FOR_KEYS" },
+    { "id": "MEDIUM-02", "severity": "Medium", "title": "FK/RLS 인덱스 + payment_webhook_events 멱등성", "status": "READY_FOR_KEYS" }
   ]
 }

@@ -15,31 +15,31 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   autonomous-shift-dispatch:
     name: Autonomous 24x7 Shift Verification
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
-      - name: Evaluate KST Shift Window & Guardrails
-        run: |
-          node -e '
-            const fs = require("fs");
-            const reg = JSON.parse(fs.readFileSync("ops/agents-registry.json", "utf8"));
-            const now = new Date();
-            const kstHour = (now.getUTCHours() + 9) % 24;
-            const kstDay = new Date(now.getTime() + 9 * 3600 * 1000).getUTCDay();
-            const inFreeze = (kstHour >= 21 || kstHour < 1) || (kstDay === 6) || (kstDay === 0);
-            console.log(`KST Hour: ${kstHour}:00 | Deploy Freeze: ${inFreeze ? "ACTIVE (LOCKED)" : "OPEN"}`);
-            console.log(`Loaded ${reg.agents.length} autonomous agents | Daily FinOps Cap: $${reg.guardrails.dailyFinopsCapUsd}`);
-          '
+      # v2.3 (HIGH-02): single fail-closed freeze rule shared with ops/inngest-autonomous-ops.ts
+      # (Fri 17:30 KST → Sun 24:00 KST + nightly 21:00–01:00 KST, sourced from ops/agents-registry.json).
+      - name: Evaluate KST Shift Window & Deploy Freeze Guardrail
+        id: freeze
+        run: node scripts/check-freeze.mjs
 
       - name: Verify Live Production Health & Deep-Link Availability
         run: node scripts/qa-gate.mjs --url https://good-luck-universe-redesign.vercel.app

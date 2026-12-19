@@ -41,6 +41,38 @@ const INITIAL_L3_QUEUE: PendingL3Item[] = [
   },
 ];
 
+interface QaDatasetStats {
+  passed: number;
+  total: number;
+  declaredTotal: number;
+}
+
+type PostureStatus = 'FIXED' | 'READY_FOR_KEYS' | 'INFRA_PENDING';
+
+const POSTURE_BADGE: Record<PostureStatus, { label: string; className: string }> = {
+  FIXED: { label: '패치 완료', className: 'bg-emerald-500/20 text-emerald-300' },
+  READY_FOR_KEYS: { label: '키 연결 대기', className: 'bg-amber-500/20 text-amber-300' },
+  INFRA_PENDING: { label: '인프라 구성 대기', className: 'bg-sky-500/20 text-sky-300' },
+};
+
+function postureBadge(status: string) {
+  return POSTURE_BADGE[status as PostureStatus] ?? POSTURE_BADGE.READY_FOR_KEYS;
+}
+
+/** Derives the exact PASS count from qa/qa-dataset.json (lazy-loaded chunk, never hardcoded). */
+function computeQaStats(raw: unknown): QaDatasetStats | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const ds = raw as { cases?: unknown; summary?: { totalCases?: unknown } };
+  if (!Array.isArray(ds.cases)) return null;
+  const cases = ds.cases as Array<{ status?: unknown }>;
+  const declared = ds.summary?.totalCases;
+  return {
+    total: cases.length,
+    passed: cases.filter((c) => c?.status === 'PASS').length,
+    declaredTotal: typeof declared === 'number' && Number.isFinite(declared) ? declared : -1,
+  };
+}
+
 function formatKstTime(date: Date): string {
   const kst = new Date(date.getTime() + 9 * 60 * 60 * 1000);
   const hh = String(kst.getUTCHours()).padStart(2, '0');
@@ -55,6 +87,25 @@ export default function OpsCommandPage() {
   const [spentUsd, setSpentUsd] = useState(14.5);
   const [events, setEvents] = useState(() => getTelemetryEvents());
   const [l3Queue, setL3Queue] = useState<PendingL3Item[]>(INITIAL_L3_QUEUE);
+  const [qaStats, setQaStats] = useState<QaDatasetStats | null>(null);
+  const [qaLoadFailed, setQaLoadFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    import('../../qa/qa-dataset.json')
+      .then((mod) => {
+        if (cancelled) return;
+        const stats = computeQaStats((mod as { default?: unknown }).default ?? mod);
+        if (stats) setQaStats(stats);
+        else setQaLoadFailed(true);
+      })
+      .catch(() => {
+        if (!cancelled) setQaLoadFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     document.title = '24×7 무인 운영 관제탑 (Ops) | GOOD LUCK UNIVERSE';
@@ -116,6 +167,25 @@ export default function OpsCommandPage() {
         </div>
       </div>
 
+      {/* v2.3 Prototype Security Notice (HIGH-06 / F-01) */}
+      <div
+        role="note"
+        className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3.5 flex items-start gap-3 min-w-0"
+      >
+        <ShieldAlert className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="min-w-0 space-y-1 text-[12.5px] leading-relaxed break-words">
+          <p className="font-bold text-amber-200 text-[13px]">프로토타입 보안 고지 · Prototype Security Notice</p>
+          <p className="text-[var(--text-secondary)]">
+            이 <code className="font-mono">/ops</code> 화면은 로컬 시뮬레이션 데모이며 실제 운영 권한·키·데이터에 연결되어 있지 않습니다.
+            상용 오픈 전 반드시 공개 SPA 번들에서 분리해 별도 어드민 서브도메인으로 이전하고{' '}
+            <strong className="text-[var(--text-primary)]">Cloudflare Access (SSO + FIDO2/WebAuthn 하드웨어 MFA)</strong> 뒤로 격리해야 합니다.
+          </p>
+          <p className="text-[var(--text-muted)] text-[11.5px]">
+            Before commercial launch, /ops must move behind Cloudflare Access with FIDO2 hardware-key MFA.
+          </p>
+        </div>
+      </div>
+
       {/* Top KPI Summary Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="surface-card rounded-2xl p-4 space-y-1 min-w-0">
@@ -130,8 +200,14 @@ export default function OpsCommandPage() {
         </div>
         <div className="surface-card rounded-2xl p-4 space-y-1 min-w-0">
           <div className="text-[11px] text-[var(--text-muted)] uppercase tracking-[0.14em]">QA 회귀 데이터셋</div>
-          <div className="text-[24px] font-extrabold tabular-nums">18 / 18 PASS</div>
-          <div className="text-[12px] text-[var(--text-secondary)]">4-뷰포트 Zero-Bypass CI</div>
+          <div className="text-[24px] font-extrabold tabular-nums">
+            {qaStats ? `${qaStats.passed} / ${qaStats.total} PASS` : qaLoadFailed ? '확인 불가' : '— / —'}
+          </div>
+          <div className="text-[12px] text-[var(--text-secondary)] truncate">
+            {qaStats && qaStats.declaredTotal !== qaStats.total
+              ? `⚠ summary.totalCases(${qaStats.declaredTotal}) 불일치`
+              : '4-뷰포트 Zero-Bypass CI · qa-dataset.json'}
+          </div>
         </div>
         <div className="surface-card rounded-2xl p-4 space-y-1 min-w-0">
           <div className="text-[11px] text-[var(--text-muted)] uppercase tracking-[0.14em]">인프라 모드</div>
@@ -296,9 +372,9 @@ export default function OpsCommandPage() {
 
         <section className="lg:col-span-5 min-w-0 surface-card rounded-[24px] p-5 md:p-6 space-y-4">
           <h2 className="text-[17px] font-extrabold flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#34d399]" /> 보안 취약점 패치 현황 (SEC-01~11)
+            <ShieldCheck className="w-4 h-4 text-[#34d399]" /> 보안 취약점 패치 현황 (SEC · v2.3 CRIT/HIGH/MED)
           </h2>
-          <div className="space-y-2">
+          <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
             {registry.securityPosture.map((sec) => (
               <div key={sec.id} className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12.5px]">
                 <div className="min-w-0">
@@ -307,13 +383,11 @@ export default function OpsCommandPage() {
                 </div>
                 <span
                   className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold ${
-                    sec.status === 'FIXED'
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : 'bg-amber-500/20 text-amber-300'
+                    postureBadge(sec.status).className
                   }`}
                 >
                   <CheckCircle2 className="w-3 h-3" />
-                  {sec.status === 'FIXED' ? '패치 완료' : '키 연결 대기'}
+                  {postureBadge(sec.status).label}
                 </span>
               </div>
             ))}

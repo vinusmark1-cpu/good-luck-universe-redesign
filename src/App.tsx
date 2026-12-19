@@ -1,5 +1,5 @@
 import { Component, lazy, ReactNode, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AppShell } from './components/shell/AppShell';
 import { useUniverseStore } from './store/useUniverseStore';
@@ -101,13 +101,25 @@ class GlobalErrorBoundary extends Component<{ children: ReactNode }, { hasError:
   }
 }
 
-class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+interface RouteErrorBoundaryProps {
+  /** Current pathname — when it changes after a crash, the boundary resets automatically. */
+  resetKey: string;
+  children: ReactNode;
+}
+
+class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, { hasError: boolean }> {
   state = { hasError: false };
   static getDerivedStateFromError() {
     return { hasError: true };
   }
   componentDidCatch(error: Error) {
     recordTelemetry('error', 'RouteErrorBoundary', error.message || 'Route render error');
+  }
+  componentDidUpdate(prevProps: RouteErrorBoundaryProps) {
+    // v2.3: navigating away from a crashed route must recover without a full reload.
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
   }
   render() {
     if (this.state.hasError) {
@@ -129,6 +141,12 @@ class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
   }
 }
 
+/** Binds RouteErrorBoundary to the router location (must render inside <BrowserRouter>). */
+function LocationAwareRouteBoundary({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  return <RouteErrorBoundary resetKey={location.pathname}>{children}</RouteErrorBoundary>;
+}
+
 function PageFallback() {
   return (
     <div className="py-16 flex items-center justify-center">
@@ -144,7 +162,7 @@ export default function App() {
     <GlobalErrorBoundary>
       <BrowserRouter>
         <AppShell>
-          <RouteErrorBoundary>
+          <LocationAwareRouteBoundary>
             <Suspense fallback={<PageFallback />}>
               <Routes>
                 <Route path="/" element={<HomePage />} />
@@ -172,7 +190,7 @@ export default function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>
-          </RouteErrorBoundary>
+          </LocationAwareRouteBoundary>
         </AppShell>
         <Toaster
           position="bottom-right"

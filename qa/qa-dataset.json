@@ -2,8 +2,8 @@
   "schemaVersion": "1.0.0",
   "project": "GOOD LUCK UNIVERSE (good-luck-universe-redesign)",
   "productionUrl": "https://good-luck-universe-redesign.vercel.app",
-  "releaseVersion": "v2.2-stage1-4-secops-ops",
-  "auditedAt": "2026-12-18T18:54:52Z",
+  "releaseVersion": "v2.3-cyber-hardening",
+  "auditedAt": "2026-12-19T18:03:00Z",
   "viewports": [
     { "id": "mobile-xs", "label": "Mobile XS (Galaxy S / Compact)", "width": 360, "height": 800 },
     { "id": "mobile-std", "label": "Mobile Standard (iPhone 14/15)", "width": 390, "height": 844 },
@@ -11,11 +11,11 @@
     { "id": "desktop-xl", "label": "Desktop Standard", "width": 1440, "height": 900 }
   ],
   "summary": {
-    "totalCases": 22,
-    "defectsFoundBeforeFix": 18,
-    "defectsFixedAndVerified": 18,
+    "totalCases": 26,
+    "defectsFoundBeforeFix": 22,
+    "defectsFixedAndVerified": 22,
     "regressionChecksPassed": 4,
-    "passed": 22,
+    "passed": 26,
     "failed": 0,
     "consoleErrors": 0,
     "horizontalOverflowDetected": false
@@ -476,6 +476,106 @@
       },
       "status": "PASS",
       "checked": true
+    },
+    {
+      "id": "QA-023",
+      "category": "database_rls_hardening",
+      "severity": "P0",
+      "route": "supabase/migrations/002_security_hardening.sql",
+      "viewports": ["1440x900", "390x844"],
+      "component": "Supabase RLS Migration 002 & Fail-Closed Coupon Adapter",
+      "checkItem": "profiles 컬럼 권한 승격(membership_tier/birth_year) 차단, coupons RLS 활성화, chat/memories 클라이언트 쓰기 차단 및 복합 FK·500자 원시/트림 길이 제한, service_role 전용 쿠폰/원자적 보이스 리스(음수 차단) RPC, 불변 해시 체인 ops_audit_logs 및 클라이언트 쿠폰 어댑터 페일클로즈 검증",
+      "beforeDefect": "001 마이그레이션에서 profiles 행 단위 UPDATE 허용으로 멤버십 티어 자체 승격 가능, coupons RLS 누락, chat/memories FOR ALL 허용, universeApi 미구현 서버 분기 페일오픈",
+      "rootCause": "Row-level UPDATE without column GRANT restriction, missing ENABLE ROW LEVEL SECURITY on coupons, client FOR ALL policies, and fail-open stub branch",
+      "fixFiles": [
+        "supabase/migrations/002_security_hardening.sql",
+        "src/services/universeApi.ts"
+      ],
+      "fixSummary": "단일 트랜잭션 002 하드닝 마이그레이션(REVOKE ALL + nickname 컬럼 전용 GRANT + BEFORE UPDATE 보호 트리거 + coupons RLS + SELECT/DELETE 전용 정책 + 1..500자 원시·btrim 제약 + 음수 거부 원자적 보이스 리스 + SHA-256 불변 감사 로그) 및 redeemCouponAdapter 페일클로즈·쿠폰 마스킹 적용",
+      "verificationMetrics": {
+        "postgres16Audit": "001->002->002 idempotent, 0 RLS-off tables, 0 client-executable public RPCs, privilege escalation & whitespace-DoS & negative-seconds attacks 100% blocked"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-024",
+      "category": "security_guardrails_and_state",
+      "severity": "P0",
+      "route": "/talk/seoha?r=0, /, /chat",
+      "viewports": ["390x844", "1440x900"],
+      "component": "Security Sanitizer · Zustand Persist Merge · TalkRoom & MomentsBar",
+      "checkItem": "NFKC 정규화 및 제로폭·Bidi·C1 제어문자 제거, 한·영 자해 위기 발화(cutting myself 등) 탐지 시 호감도 증가 및 포토카드 폭죽 보상 차단, MomentsBar 답장 가드레일 경유, localStorage __proto__/constructor 오염 및 중첩 상태 변조 방어, 경로 전환 시 ErrorBoundary 자동 복구 확인",
+      "beforeDefect": "전각/제로폭 우회 문자 미정규화, 위기·인젝션 차단 턴에도 incrementBond 실행 가능, MomentsBar 가드레일 우회, persist merge 중첩 객체/프로토타입 키 필터링 미흡",
+      "rootCause": "Missing NFKC/control-char stripping, unconditional bond increment on user turn, unguarded injectMomentReply, and shallow state hydration checks",
+      "fixFiles": [
+        "src/lib/security.ts",
+        "src/store/useUniverseStore.ts",
+        "src/pages/TalkRoomPage.tsx",
+        "src/components/proactive/MomentsBar.tsx",
+        "src/pages/ChatInboxPage.tsx",
+        "src/App.tsx",
+        "src/components/shell/AppShell.tsx",
+        "src/components/shell/SilentErrorBoundary.tsx"
+      ],
+      "fixSummary": "NFKC+제어문자 스트립·서로게이트 안전 절단·한/영 위기 정규식 보강, blocked 반환 시 incrementBond 차단, FORBIDDEN_KEYS 및 threads/reportArchive/memories 심층 검증기, RouteErrorBoundary 경로 키 리셋 및 SilentErrorBoundary 격리 적용",
+      "verificationMetrics": {
+        "unitAndUiAudit": "24/24 adversarial guardrail & prototype-pollution checks PASS, blocked turns incrementBond=false verified, tsc --noEmit 0 errors"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-025",
+      "category": "autonomous_ops_and_cicd",
+      "severity": "P0",
+      "route": "/ops",
+      "viewports": ["390x844", "1440x900"],
+      "component": "Inngest FinOps/Freeze Engine · check-freeze CLI · GitHub Actions · OpsCommandPage",
+      "checkItem": "FinOps 예산 NaN/음수 입력 시 paid_only_lock 페일클로즈, 금요일 17:30 KST 배포 동결 단일 규칙 통일 및 잘못된 Date 페일클로즈, GitHub Actions 40자리 SHA 고정·최소권한·persist-credentials:false·전수 npm audit, /ops 동적 QA 집계 및 상용 Cloudflare Access+FIDO2 격리 고지 배너·robots.txt 비노출 확인",
+      "beforeDefect": "NaN/음수 입력 시 FinOps·동결 함수 페일오픈, 금요일 17:30~20:59 KST 크론 불일치, 워크플로우 태그 참조 및 과권한, /ops 하드코딩 집계 및 robots.txt 경로 노출",
+      "rootCause": "Fail-open numeric/date comparisons, duplicated inline cron freeze logic, mutable action tags, and static /ops metadata",
+      "fixFiles": [
+        "ops/inngest-autonomous-ops.ts",
+        "ops/agents-registry.json",
+        "scripts/check-freeze.mjs",
+        ".github/workflows/ci-qa-security-gate.yml",
+        ".github/workflows/nightly-secops-audit.yml",
+        ".github/workflows/autonomous-ops-cron.yml",
+        ".github/CODEOWNERS",
+        "src/pages/OpsCommandPage.tsx",
+        "public/robots.txt",
+        "public/.well-known/security.txt"
+      ],
+      "fixSummary": "FinOps·동결 엔진 페일클로즈 및 check-freeze.mjs 단일화(주간 15분 간격 교차 검증 0 불일치), 워크플로우 SHA 고정·권한 축소·CODEOWNERS 보호, /ops 동적 qa-dataset 연동 및 보안 고지 배너·security.txt 적용",
+      "verificationMetrics": {
+        "opsAndSupplyChain": "672/672 weekly 15m freeze parity checks PASS, npm audit --audit-level=high 0 vulns, /ops 390px & 1440px zero overflow"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-026",
+      "category": "live_secops_gate",
+      "severity": "P0",
+      "route": "ALL (14 Live Production Routes + /.well-known/security.txt)",
+      "viewports": ["1440x900", "390x844"],
+      "component": "scripts/qa-gate.mjs (v2.3) & Vercel Production Edge",
+      "checkItem": "확장된 10종 DOM XSS 싱크 SAST 스캔, .gitignore 9종 규칙 및 git ls-files 추적 시크릿 파일 0건 검증, 라이브 프로덕션 CSP(script-src unsafe-inline/unsafe-eval 금지, object-src/frame-ancestors 'none')·HSTS(>=1년+includeSubDomains)·XFO(DENY)·XCTO(nosniff) 지시문 강도 및 14개 전 라우트 HTTPS 200·text/html·#root·동일 Origin 검증",
+      "beforeDefect": "기존 qa-gate가 헤더 존재 유무와 HTTP 200만 확인하고 CSP/HSTS 지시문 약화, +=/srcDoc/window.open 싱크, git 기추적 시크릿 파일, 비-HTML 응답을 탐지하지 못함",
+      "rootCause": "Header-presence-only checks and narrow SAST regex coverage",
+      "fixFiles": [
+        "scripts/qa-gate.mjs",
+        ".gitignore",
+        ".env.example",
+        "vercel.json"
+      ],
+      "fixSummary": "10종 SAST 싱크·git ls-files 시크릿 스캔·CSP/HSTS/XFO/XCTO 지시문 강도 파서·10초 타임아웃·text/html+#root+same-origin 라이브 검증으로 업그레이드 및 프로덕션 10/10 PASS 검증",
+      "verificationMetrics": {
+        "liveProduction": "10/10 qa:live checks PASS, 14/14 routes HTTP 200 text/html+#root, 7/7 OWASP directives verified strong, security.txt HTTP 200"
+      },
+      "status": "PASS",
+      "checked": true
     }
   ],
   "history": [
@@ -496,6 +596,15 @@
       "defectsFound": 4,
       "defectsFixed": 4,
       "passRate": "100% (22/22)"
+    },
+    {
+      "cycleId": "QA-CYCLE-03",
+      "date": "2026-12-19",
+      "releaseVersion": "v2.3-cyber-hardening",
+      "focus": "3각 pro 교차 보안 감사 기반 v2.3 사이버 방어 하드닝(RLS 002 컬럼 승격·쿠폰·원자적 보이스 리스·불변 해시 감사로그, NFKC·__proto__·위기 발화 본드 차단 가드레일, Fail-Closed FinOps·동결 엔진, SHA 고정 CI/CD 및 지시문 강도 라이브 게이트)",
+      "defectsFound": 4,
+      "defectsFixed": 4,
+      "passRate": "100% (26/26)"
     }
   ]
 }

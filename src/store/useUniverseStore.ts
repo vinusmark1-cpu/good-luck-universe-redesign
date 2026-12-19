@@ -6,11 +6,33 @@ import {
   asNumberRecord,
   asStringArray,
   asStringArrayRecord,
+  clampBondScore,
   evaluateMessageSafety,
   isPlainObject,
+  isSafeCastId,
+  isSafeChatBadge,
+  isSafeThreadKey,
+  MAX_BOND_SCORE,
   MAX_CHAT_INPUT_LENGTH,
+  MAX_MEMORIES,
+  MAX_MESSAGES_PER_THREAD,
+  MAX_NICKNAME_LENGTH,
+  MAX_REPORT_ARCHIVE,
+  MAX_STORED_MESSAGE_LENGTH,
+  MAX_UNREAD_COUNT,
+  sanitizeDisplayText,
+  sanitizeMemories,
+  sanitizeReportArchive,
+  sanitizeThreadsRecord,
   sanitizeUserText,
 } from '../lib/security';
+
+const DEFAULT_NICKNAME = '여행자';
+
+/** F-05: NFKC + control/bidi stripped nickname, capped at 16 chars, never empty. */
+function sanitizeNickname(raw: unknown): string {
+  return sanitizeUserText(raw, MAX_NICKNAME_LENGTH) || DEFAULT_NICKNAME;
+}
 
 export interface ChatMessage {
   id: string;
@@ -75,6 +97,8 @@ interface UniverseState {
   ensureThread: (castId: string, roleIdx: number) => string;
   markThreadRead: (castId: string) => void;
   appendUserMessage: (castId: string, roleIdx: number, userText: string) => {
+    /** True when the guardrail blocked the turn (crisis / injection / empty after sanitization). */
+    blocked: boolean;
     memorySaved: MemoryNote | null;
     reply1: string;
     reply2: string | null;
@@ -87,7 +111,7 @@ interface UniverseState {
     opts?: { badge?: 'only-to-me' | 'special-voice' | 'memory'; badgeLabel?: string; incrementBond?: boolean }
   ) => { leveledUp: boolean; newStage: string; unlockedPhoto: boolean };
   injectSceneBridge: (castId: string, roleIdx: number, ending: StoryEnding) => void;
-  injectMomentReply: (castId: string, userReply: string) => void;
+  injectMomentReply: (castId: string, userReply: string) => { accepted: boolean; blocked: boolean };
   triggerMemoryCallbackIfDue: (castId: string, roleIdx: number) => MemoryNote | null;
   markMomentViewed: (castId: string) => void;
   toggleReminder: (castId: string, presetId: string) => boolean;
@@ -161,7 +185,7 @@ export const useUniverseStore = create<UniverseState>()(
       collectedPhotocards: [],
       pendingRewardCastId: null,
 
-      setNickname: (name) => set({ nickname: name.trim() || '여행자' }),
+      setNickname: (name) => set({ nickname: sanitizeNickname(name) }),
       toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
       toggleLang: () => set((s) => ({ lang: s.lang === 'ko' ? 'en' : 'ko' })),
       toggleReducedMotion: () => set((s) => ({ reducedMotion: !s.reducedMotion })),
@@ -208,6 +232,10 @@ export const useUniverseStore = create<UniverseState>()(
 
       appendUserMessage: (castId, roleIdx, rawUserText) => {
         const userText = sanitizeUserText(rawUserText, MAX_CHAT_INPUT_LENGTH);
+        if (!userText) {
+          // Input consisted solely of invisible/control characters — reject without mutating state.
+          return { blocked: true, memorySaved: null, reply1: '', reply2: null, isSpecialBadge: false };
+        }
         const key = get().ensureThread(castId, roleIdx);
         const prevMsgs = get().threads[key] ?? [];
         const userMsg: ChatMessage = {
@@ -218,14 +246,15 @@ export const useUniverseStore = create<UniverseState>()(
         };
 
         const safety = evaluateMessageSafety(userText);
-        if (!safety.safe && safety.fallbackNotice) {
+        if (!safety.safe) {
           set((s) => ({
-            threads: { ...s.threads, [key]: [...prevMsgs, userMsg].slice(-240) },
+            threads: { ...s.threads, [key]: [...prevMsgs, userMsg].slice(-MAX_MESSAGES_PER_THREAD) },
             lastThreadKey: key,
           }));
           return {
+            blocked: true,
             memorySaved: null,
-            reply1: safety.fallbackNotice,
+            reply1: safety.fallbackNotice ?? '',
             reply2: null,
             isSpecialBadge: false,
           };
@@ -255,12 +284,13 @@ export const useUniverseStore = create<UniverseState>()(
         const hasCoupon = get().claimedCoupons.includes('GL-VIP-FREE');
 
         set((s) => ({
-          threads: { ...s.threads, [key]: [...prevMsgs, userMsg].slice(-240) },
+          threads: { ...s.threads, [key]: [...prevMsgs, userMsg].slice(-MAX_MESSAGES_PER_THREAD) },
           lastThreadKey: key,
-          memories: memorySaved ? [memorySaved, ...s.memories].slice(0, 20) : s.memories,
+          memories: memorySaved ? [memorySaved, ...s.memories].slice(0, MAX_MEMORIES) : s.memories,
         }));
 
         return {
+          blocked: false,
           memorySaved,
           reply1,
           reply2,
@@ -269,24 +299,30 @@ export const useUniverseStore = create<UniverseState>()(
       },
 
       appendAiBubble: (castId, roleIdx, text, opts) => {
+        const cleanText = sanitizeDisplayText(text, MAX_STORED_MESSAGE_LENGTH);
+        const currentStage = getBondStage(get().bonds[castId] ?? 0).label;
+        if (!cleanText) {
+          return { leveledUp: false, newStage: currentStage, unlockedPhoto: false };
+        }
         const key = get().ensureThread(castId, roleIdx);
         const prevMsgs = get().threads[key] ?? [];
+        const badgeLabel = opts?.badgeLabel ? sanitizeDisplayText(opts.badgeLabel, 48) : '';
         const aiMsg: ChatMessage = {
           id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           role: 'ai',
-          text,
+          text: cleanText,
           time: nowTimeStr(),
-          badge: opts?.badge,
-          badgeLabel: opts?.badgeLabel,
+          badge: isSafeChatBadge(opts?.badge) ? opts?.badge : undefined,
+          badgeLabel: badgeLabel || undefined,
         };
 
         let leveledUp = false;
-        let newStage = getBondStage(get().bonds[castId] ?? 0).label;
+        let newStage = currentStage;
         let unlockedPhoto = false;
 
-        if (opts?.incrementBond) {
-          const prevScore = get().bonds[castId] ?? 0;
-          const nextScore = prevScore + 1;
+        if (opts?.incrementBond === true) {
+          const prevScore = clampBondScore(get().bonds[castId] ?? 0);
+          const nextScore = clampBondScore(prevScore + 1);
           const prevStage = getBondStage(prevScore).label;
           newStage = getBondStage(nextScore).label;
           leveledUp = prevStage !== newStage;
@@ -297,7 +333,7 @@ export const useUniverseStore = create<UniverseState>()(
           }
 
           set((s) => ({
-            threads: { ...s.threads, [key]: [...prevMsgs, aiMsg].slice(-240) },
+            threads: { ...s.threads, [key]: [...prevMsgs, aiMsg].slice(-MAX_MESSAGES_PER_THREAD) },
             bonds: { ...s.bonds, [castId]: nextScore },
             collectedPhotocards: unlockedPhoto
               ? [...s.collectedPhotocards, castId]
@@ -306,7 +342,7 @@ export const useUniverseStore = create<UniverseState>()(
           }));
         } else {
           set((s) => ({
-            threads: { ...s.threads, [key]: [...prevMsgs, aiMsg].slice(-240) },
+            threads: { ...s.threads, [key]: [...prevMsgs, aiMsg].slice(-MAX_MESSAGES_PER_THREAD) },
           }));
         }
 
@@ -336,13 +372,19 @@ export const useUniverseStore = create<UniverseState>()(
           badgeLabel: '나에게만',
         };
         set((s) => ({
-          threads: { ...s.threads, [key]: [...prevMsgs, bridgeDivider, followUp].slice(-240) },
+          threads: { ...s.threads, [key]: [...prevMsgs, bridgeDivider, followUp].slice(-MAX_MESSAGES_PER_THREAD) },
           lastThreadKey: key,
-          bonds: { ...s.bonds, [castId]: (s.bonds[castId] ?? 0) + 1 },
+          bonds: { ...s.bonds, [castId]: clampBondScore((s.bonds[castId] ?? 0) + 1) },
         }));
       },
 
-      injectMomentReply: (castId, userReply) => {
+      injectMomentReply: (castId, rawUserReply) => {
+        // F-04: Moments replies go through the exact same sanitizer + OWASP LLM guardrail as TalkRoom.
+        const userReply = sanitizeUserText(rawUserReply, MAX_CHAT_INPUT_LENGTH);
+        if (!userReply) return { accepted: false, blocked: true };
+
+        const safety = evaluateMessageSafety(userReply);
+        const blocked = !safety.safe;
         const key = get().ensureThread(castId, 0);
         const prevMsgs = get().threads[key] ?? [];
         const moment = MOMENTS.find((m) => m.castId === castId);
@@ -358,19 +400,28 @@ export const useUniverseStore = create<UniverseState>()(
           text: userReply,
           time: nowTimeStr(),
         };
-        const aMsg: ChatMessage = {
-          id: `ma-${Date.now() + 2}`,
-          role: 'ai',
-          text: moment?.autoReplyOnReact ?? '스토리 보고 바로 답장해 줘서 고마워요!',
-          time: nowTimeStr(),
-          badge: 'only-to-me',
-          badgeLabel: '직접 답장',
-        };
+        const aMsg: ChatMessage = blocked
+          ? {
+              id: `ma-${Date.now() + 2}`,
+              role: 'ai',
+              text: safety.fallbackNotice ?? '우리 원래 이야기로 돌아가 볼까요?',
+              time: nowTimeStr(),
+            }
+          : {
+              id: `ma-${Date.now() + 2}`,
+              role: 'ai',
+              text: moment?.autoReplyOnReact ?? '스토리 보고 바로 답장해 줘서 고마워요!',
+              time: nowTimeStr(),
+              badge: 'only-to-me',
+              badgeLabel: '직접 답장',
+            };
         set((s) => ({
-          threads: { ...s.threads, [key]: [...prevMsgs, divider, uMsg, aMsg].slice(-240) },
+          threads: { ...s.threads, [key]: [...prevMsgs, divider, uMsg, aMsg].slice(-MAX_MESSAGES_PER_THREAD) },
           lastThreadKey: key,
-          bonds: { ...s.bonds, [castId]: (s.bonds[castId] ?? 0) + 1 },
+          // Never reward a blocked (crisis / injection) reply with bond progress.
+          bonds: blocked ? s.bonds : { ...s.bonds, [castId]: clampBondScore((s.bonds[castId] ?? 0) + 1) },
         }));
+        return { accepted: true, blocked };
       },
 
       triggerMemoryCallbackIfDue: (castId, roleIdx) => {
@@ -395,7 +446,7 @@ export const useUniverseStore = create<UniverseState>()(
         };
 
         set((s) => ({
-          threads: { ...s.threads, [key]: [...prevMsgs, callbackMsg].slice(-240) },
+          threads: { ...s.threads, [key]: [...prevMsgs, callbackMsg].slice(-MAX_MESSAGES_PER_THREAD) },
           memories: s.memories.map((m) => (m.id === pending.id ? { ...m, followedUp: true } : m)),
         }));
 
@@ -446,12 +497,12 @@ export const useUniverseStore = create<UniverseState>()(
       drawDailyTarot: (cardId, report) =>
         set((s) => ({
           dailyTarot: { dateKey: getTodayKey(), cardId },
-          reportArchive: [report, ...s.reportArchive.filter((r) => r.id !== report.id)].slice(0, 36),
+          reportArchive: [report, ...s.reportArchive.filter((r) => r.id !== report.id)].slice(0, MAX_REPORT_ARCHIVE),
         })),
 
       saveReport: (report) =>
         set((s) => ({
-          reportArchive: [report, ...s.reportArchive.filter((r) => r.id !== report.id)].slice(0, 36),
+          reportArchive: [report, ...s.reportArchive.filter((r) => r.id !== report.id)].slice(0, MAX_REPORT_ARCHIVE),
         })),
 
       claimCoupon: (code) => {
@@ -528,41 +579,49 @@ export const useUniverseStore = create<UniverseState>()(
         },
       })),
       merge: (persistedState, currentState) => {
+        // SEC-05 / F-02 / F-03: treat persisted storage as untrusted input — validate every nested element.
         if (!isPlainObject(persistedState)) return currentState;
         const p = persistedState;
+        const threads = sanitizeThreadsRecord(p.threads, currentState.threads);
+        const lastThreadKey =
+          isSafeThreadKey(p.lastThreadKey) && Object.prototype.hasOwnProperty.call(threads, p.lastThreadKey)
+            ? p.lastThreadKey
+            : null;
+        const dailyTarot =
+          isPlainObject(p.dailyTarot) &&
+          typeof p.dailyTarot.dateKey === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(p.dailyTarot.dateKey) &&
+          typeof p.dailyTarot.cardId === 'string' &&
+          p.dailyTarot.cardId.length > 0 &&
+          p.dailyTarot.cardId.length <= 64
+            ? { dateKey: p.dailyTarot.dateKey, cardId: p.dailyTarot.cardId }
+            : currentState.dailyTarot;
         return {
           ...currentState,
-          nickname: typeof p.nickname === 'string' && p.nickname.trim() ? p.nickname.slice(0, 16) : currentState.nickname,
+          nickname:
+            typeof p.nickname === 'string' && sanitizeUserText(p.nickname, MAX_NICKNAME_LENGTH)
+              ? sanitizeNickname(p.nickname)
+              : currentState.nickname,
           theme: p.theme === 'light' || p.theme === 'dark' ? p.theme : currentState.theme,
           lang: p.lang === 'en' || p.lang === 'ko' ? p.lang : currentState.lang,
           reducedMotion: typeof p.reducedMotion === 'boolean' ? p.reducedMotion : currentState.reducedMotion,
           soundEnabled: typeof p.soundEnabled === 'boolean' ? p.soundEnabled : currentState.soundEnabled,
           savedCastIds: asStringArray(p.savedCastIds, currentState.savedCastIds),
-          bonds: asNumberRecord(p.bonds, currentState.bonds),
-          threads: isPlainObject(p.threads) ? (p.threads as UniverseState['threads']) : currentState.threads,
-          lastThreadKey: typeof p.lastThreadKey === 'string' ? p.lastThreadKey : currentState.lastThreadKey,
+          bonds: asNumberRecord(p.bonds, currentState.bonds, MAX_BOND_SCORE),
+          threads,
+          lastThreadKey,
           unlockedEndings: asStringArrayRecord(p.unlockedEndings, currentState.unlockedEndings),
-          dailyTarot:
-            isPlainObject(p.dailyTarot) &&
-            typeof p.dailyTarot.dateKey === 'string' &&
-            typeof p.dailyTarot.cardId === 'string'
-              ? { dateKey: p.dailyTarot.dateKey, cardId: p.dailyTarot.cardId }
-              : currentState.dailyTarot,
-          reportArchive: Array.isArray(p.reportArchive)
-            ? (p.reportArchive as SavedReport[]).slice(0, 36)
-            : currentState.reportArchive,
+          dailyTarot,
+          reportArchive: sanitizeReportArchive(p.reportArchive, currentState.reportArchive),
           claimedCoupons: asStringArray(p.claimedCoupons, currentState.claimedCoupons),
           claimedLetters: asStringArray(p.claimedLetters, currentState.claimedLetters),
           waitlistStores: asStringArray(p.waitlistStores, currentState.waitlistStores),
-          unreadProactive: asNumberRecord(p.unreadProactive, currentState.unreadProactive),
+          unreadProactive: asNumberRecord(p.unreadProactive, currentState.unreadProactive, MAX_UNREAD_COUNT),
           viewedMomentIds: asStringArray(p.viewedMomentIds, currentState.viewedMomentIds),
-          memories: Array.isArray(p.memories)
-            ? (p.memories as MemoryNote[]).slice(0, 20)
-            : currentState.memories,
+          memories: sanitizeMemories(p.memories, currentState.memories),
           scheduledReminders: asStringArrayRecord(p.scheduledReminders, currentState.scheduledReminders),
           collectedPhotocards: asStringArray(p.collectedPhotocards, currentState.collectedPhotocards),
-          pendingRewardCastId:
-            typeof p.pendingRewardCastId === 'string' ? p.pendingRewardCastId : null,
+          pendingRewardCastId: isSafeCastId(p.pendingRewardCastId) ? p.pendingRewardCastId : null,
         };
       },
     }

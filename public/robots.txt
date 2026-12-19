@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /ops
 
 Sitemap: https://good-luck-universe-redesign.vercel.app/sitemap.xml

@@ -3,14 +3,28 @@ dist
 .vercel
 .DS_Store
 *.log
+tsconfig.tsbuildinfo
+*.tsbuildinfo
 
-# Environment & Secret Hygiene (SEC-09)
+# Environment & Secret Hygiene (SEC-09, v2.3 expanded)
 .env
 .env.*
 !.env.example
+.npmrc
 *.pem
 *.key
 *.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.der
+id_rsa*
+id_ed25519*
+service-account*.json
+*credentials*.json
+*-sa-key*.json
+.supabase/
 
 # QA & Test Artifacts
 playwright-report

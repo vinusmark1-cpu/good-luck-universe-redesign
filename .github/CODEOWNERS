@@ -1,0 +1,15 @@
+# GOOD LUCK UNIVERSE — v2.3 supply-chain protection (docs/08 PART 2 §6, GHA-06)
+# Security-sensitive paths require review by the repository owner.
+# Enforce via branch protection: "Require review from Code Owners" on main.
+
+/.github/                     @vinusmark1-cpu
+/.github/workflows/           @vinusmark1-cpu
+/.github/CODEOWNERS           @vinusmark1-cpu
+/supabase/migrations/         @vinusmark1-cpu
+/scripts/                     @vinusmark1-cpu
+/ops/                         @vinusmark1-cpu
+/qa/                          @vinusmark1-cpu
+/vercel.json                  @vinusmark1-cpu
+/package.json                 @vinusmark1-cpu
+/package-lock.json            @vinusmark1-cpu
+/src/lib/security.ts          @vinusmark1-cpu

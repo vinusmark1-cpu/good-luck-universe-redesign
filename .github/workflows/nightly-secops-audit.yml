@@ -6,29 +6,34 @@ on:
     - cron: '0 17 * * *'
   workflow_dispatch:
 
+# v2.3 (HIGH-01): least privilege — read-only contents, no unused issues:write.
 permissions:
   contents: read
-  issues: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   nightly-secops:
     name: SecOps Daily Scan (02:00 KST)
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run npm audit (High+)
-        run: npm audit --omit=dev --audit-level=high
+      # No `npm ci`: npm audit reads package-lock.json directly, so no third-party
+      # lifecycle scripts are executed in this job.
+      - name: Run full npm audit incl. dev toolchain (High+)
+        run: npm audit --audit-level=high
 
       - name: Audit Live Production Security Headers & Deep-Links
         run: node scripts/qa-gate.mjs --url https://good-luck-universe-redesign.vercel.app

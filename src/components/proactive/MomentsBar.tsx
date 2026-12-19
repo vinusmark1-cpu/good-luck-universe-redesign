@@ -34,13 +34,18 @@ export function MomentsBar() {
   const sendReplyToChat = (castId: string, text: string) => {
     const clean = text.trim();
     if (!clean) return;
+    const { accepted, blocked } = injectMomentReply(castId, clean);
+    if (!accepted) return;
     playCue('send');
-    injectMomentReply(castId, clean);
     markThreadRead(castId);
     setActiveMoment(null);
-    toast.success(`${getCastById(castId).koName}에게 스토리 답장을 보냈어요!`, {
-      description: '채팅방에서 바로 답장이 도착했습니다.',
-    });
+    if (blocked) {
+      toast(`${getCastById(castId).koName}와의 채팅방에 안내 메시지가 도착했어요.`);
+    } else {
+      toast.success(`${getCastById(castId).koName}에게 스토리 답장을 보냈어요!`, {
+        description: '채팅방에서 바로 답장이 도착했습니다.',
+      });
+    }
     navigate(`/talk/${castId}?r=0`);
   };
 

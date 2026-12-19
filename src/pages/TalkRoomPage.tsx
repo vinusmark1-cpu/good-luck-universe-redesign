@@ -155,7 +155,8 @@ export default function TalkRoomPage() {
     if (!clean || typing) return;
     setInput('');
     playCue('send');
-    const { memorySaved, reply1, reply2, isSpecialBadge } = appendUserMessage(cast.id, roleIdx, clean);
+    const { blocked, memorySaved, reply1, reply2, isSpecialBadge } = appendUserMessage(cast.id, roleIdx, clean);
+    if (!reply1) return; // Input was empty after sanitization — nothing to reply to.
 
     if (memorySaved) {
       toast.info(`${cast.koName}의 기억 노트에 ‘${memorySaved.topicLabel}’이(가) 저장되었어요.`, {
@@ -165,10 +166,11 @@ export default function TalkRoomPage() {
 
     setTyping(true);
     window.setTimeout(() => {
+      // F-04: crisis / prompt-injection turns must NEVER increment bond or pop the photocard reward.
       const { leveledUp, newStage, unlockedPhoto } = appendAiBubble(cast.id, roleIdx, reply1, {
-        incrementBond: true,
-        badge: isSpecialBadge ? 'only-to-me' : undefined,
-        badgeLabel: isSpecialBadge ? '독점 VIP' : undefined,
+        incrementBond: !blocked,
+        badge: isSpecialBadge && !blocked ? 'only-to-me' : undefined,
+        badgeLabel: isSpecialBadge && !blocked ? '독점 VIP' : undefined,
       });
       playCue('dm');
 

@@ -3,8 +3,10 @@
  *
  * Wire into an Inngest endpoint (`/api/inngest` on Supabase Edge / Node worker)
  * when deploying Stage 2 backend keys. All schedules use KST (Asia/Seoul) semantics
- * and enforce Deploy Freeze (21:00–01:00 KST & Weekends) + FinOps Hard Caps.
+ * and enforce Deploy Freeze (21:00–01:00 KST & Fri 17:30 → Sun 24:00 KST) + FinOps Hard Caps.
+ * v2.3: every guardrail evaluator FAILS CLOSED on invalid input.
  */
+import registry from './agents-registry.json';
 
 export interface OpsEventPayload {
   agentId: string;
@@ -21,19 +23,56 @@ export interface FinOpsDecision {
 }
 
 /**
+ * Deploy freeze configuration — single source of truth is `ops/agents-registry.json`
+ * (`guardrails.deployFreezeHoursKst`, `guardrails.fridayFreezeStartKst`, `guardrails.weekendDeployFreeze`).
+ * `scripts/check-freeze.mjs` implements the identical rule for GitHub Actions.
+ */
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+function parseHhMmToMinutes(raw: unknown): number | null {
+  if (typeof raw !== 'string') return null;
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(raw.trim());
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+function readFreezeConfig(): { nightlyHours: number[]; fridayStartMinutes: number; weekend: boolean } | null {
+  const g = (registry as { guardrails?: Record<string, unknown> }).guardrails;
+  if (!g) return null;
+  const hours = g.deployFreezeHoursKst;
+  const fridayStartMinutes = parseHhMmToMinutes(g.fridayFreezeStartKst);
+  if (
+    !Array.isArray(hours) ||
+    !hours.every((h) => typeof h === 'number' && Number.isInteger(h) && h >= 0 && h <= 23) ||
+    fridayStartMinutes === null ||
+    typeof g.weekendDeployFreeze !== 'boolean'
+  ) {
+    return null;
+  }
+  return { nightlyHours: hours as number[], fridayStartMinutes, weekend: g.weekendDeployFreeze };
+}
+
+/**
  * Deploy Freeze Guardrail: blocks non-emergency deployments during KST 21:00–01:00
  * and Friday 17:30 through Sunday 23:59 KST.
+ * v2.3: FAILS CLOSED (`frozen: true`) on an invalid Date or invalid registry config.
  */
 export function isDeployFreezeActive(now: Date = new Date()): { frozen: boolean; reason: string } {
-  const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  if (!(now instanceof Date) || Number.isNaN(now.getTime())) {
+    return { frozen: true, reason: '시각 입력 오류 — 안전을 위해 배포 동결 (Fail-Closed)' };
+  }
+  const cfg = readFreezeConfig();
+  if (!cfg) {
+    return { frozen: true, reason: '배포 동결 설정 오류 — 안전을 위해 배포 동결 (Fail-Closed)' };
+  }
+  const kst = new Date(now.getTime() + KST_OFFSET_MS);
   const hour = kst.getUTCHours();
-  const minute = kst.getUTCMinutes();
+  const minuteOfDay = hour * 60 + kst.getUTCMinutes();
   const day = kst.getUTCDay(); // 0=Sun, 5=Fri, 6=Sat
 
-  if (day === 6 || day === 0 || (day === 5 && (hour > 17 || (hour === 17 && minute >= 30)))) {
+  if (cfg.weekend && (day === 6 || day === 0 || (day === 5 && minuteOfDay >= cfg.fridayStartMinutes))) {
     return { frozen: true, reason: '주말 고트래픽 배포 동결 구간 (금 17:30 ~ 일 24:00 KST)' };
   }
-  if (hour >= 21 || hour < 1) {
+  if (cfg.nightlyHours.includes(hour)) {
     return { frozen: true, reason: '야간 핵심 피크타임 배포 동결 구간 (21:00 ~ 01:00 KST)' };
   }
   return { frozen: false, reason: '안전 배포 허용 구간 (QA 100% PASS 시 카나리 배포 가능)' };
@@ -41,10 +80,22 @@ export function isDeployFreezeActive(now: Date = new Date()): { frozen: boolean;
 
 /**
  * FinOps Denial-of-Wallet Hard Cap Evaluator
+ * v2.3 (CRIT-03): FAILS CLOSED to `paid_only_lock` on NaN / Infinity / negative spend
+ * or a non-positive / non-finite cap. Crisis-support deterministic replies are never gated by this.
  */
 export function evaluateFinOpsBudget(spentUsd: number, dailyCapUsd = 50): FinOpsDecision {
-  const ratio = dailyCapUsd > 0 ? (spentUsd / dailyCapUsd) * 100 : 100;
-  if (ratio >= 100) {
+  if (
+    typeof spentUsd !== 'number' ||
+    typeof dailyCapUsd !== 'number' ||
+    !Number.isFinite(spentUsd) ||
+    spentUsd < 0 ||
+    !Number.isFinite(dailyCapUsd) ||
+    dailyCapUsd <= 0
+  ) {
+    return { tier: 'paid_only_lock', recommendedModel: 'cached_only', allowFreeTierLlm: false };
+  }
+  const ratio = (spentUsd / dailyCapUsd) * 100;
+  if (!Number.isFinite(ratio) || ratio >= 100) {
     return { tier: 'paid_only_lock', recommendedModel: 'cached_only', allowFreeTierLlm: false };
   }
   if (ratio >= 85) {
@@ -76,10 +127,11 @@ export const AUTONOMOUS_WORKFLOW_DEFINITIONS = [
   },
   {
     id: 'nightly-patch-qa-canary',
-    cron: 'TZ=Asia/Seoul 0 3 * * *',
+    // Weekdays only — never auto-promote inside the weekend deploy freeze (HIGH-02).
+    cron: 'TZ=Asia/Seoul 0 3 * * 1-5',
     agents: ['sre-dev', 'frontend-cro', 'qa-gatekeeper'],
     autonomy: 'L1' as const,
-    description: 'Execute qa/qa-dataset.json 4-viewport gate and auto-promote passing patch PRs',
+    description: 'Execute qa/qa-dataset.json 4-viewport gate and auto-promote passing patch PRs (re-checks isDeployFreezeActive before promotion)',
   },
   {
     id: 'morning-finops-seo-publish',

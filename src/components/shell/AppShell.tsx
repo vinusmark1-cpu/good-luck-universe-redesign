@@ -30,6 +30,7 @@ import { getTodayKey, useUniverseStore } from '../../store/useUniverseStore';
 import { parseSafeRoleIndex } from '../../lib/security';
 import { CmdkPalette } from './CmdkPalette';
 import { ProactiveFloatingDM } from '../proactive/ProactiveFloatingDM';
+import { SilentErrorBoundary } from './SilentErrorBoundary';
 
 const PhotoCollectedModal = lazy(() =>
   import('../proactive/PhotoCollectedModal').then((m) => ({ default: m.PhotoCollectedModal }))
@@ -672,10 +673,15 @@ export function AppShell({ children }: AppShellProps) {
       <CmdkPalette open={cmdkOpen} onOpenChange={setCmdkOpen} />
 
       {/* Phase 4A Proactive Floating DM Bubble & Lazy Photo Collected Reward Modal */}
-      <ProactiveFloatingDM />
-      <Suspense fallback={null}>
-        <PhotoCollectedModal />
-      </Suspense>
+      {/* v2.3: isolated so a widget crash can never white-screen the shell */}
+      <SilentErrorBoundary name="ProactiveFloatingDM" resetKey={location.pathname}>
+        <ProactiveFloatingDM />
+      </SilentErrorBoundary>
+      <SilentErrorBoundary name="PhotoCollectedModal" resetKey={location.pathname}>
+        <Suspense fallback={null}>
+          <PhotoCollectedModal />
+        </Suspense>
+      </SilentErrorBoundary>
     </div>
   );
 }

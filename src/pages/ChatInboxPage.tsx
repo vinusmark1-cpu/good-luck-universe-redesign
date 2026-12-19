@@ -4,6 +4,7 @@ import { MessageCircle, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CASTS, getCastById, WORLDS, WorldId } from '../data/universe';
 import { useUniverseStore } from '../store/useUniverseStore';
+import { parseSafeRoleIndex } from '../lib/security';
 
 export default function ChatInboxPage() {
   const [worldFilter, setWorldFilter] = useState<WorldId | 'all'>('all');
@@ -16,8 +17,8 @@ export default function ChatInboxPage() {
   const activeThreads = Object.entries(threads)
     .map(([key, msgs]) => {
       const [castId, roleStr] = key.split(':');
-      const roleIdx = Number(roleStr ?? 0);
       const cast = getCastById(castId);
+      const roleIdx = parseSafeRoleIndex(roleStr, cast.roles.length);
       const role = cast.roles[roleIdx] ?? cast.roles[0];
       const lastMsg = msgs[msgs.length - 1];
       return { key, cast, roleIdx, role, lastMsg, count: msgs.length };
