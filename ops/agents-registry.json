@@ -1,5 +1,5 @@
 {
-  "version": "2.3.0",
+  "version": "2.4.0",
   "timezone": "Asia/Seoul",
   "guardrails": {
     "deployFreezeHoursKst": [21, 22, 23, 0],
@@ -22,7 +22,9 @@
       "accent": "#e3b368",
       "cronKst": "매시 정각 + 23:30 일일 브리핑",
       "mission": "전체 8개 에이전트 우선순위 중재, 피크타임 배포 동결(Freeze) 통제, L3 승인 대기 큐 집계 및 일일 오너 요약 발송",
-      "sampleAction": "KST 23:30 오너 브리핑 생성 · 배포 동결 상태 확인 · L3 승인 대기 2건 요약 완료"
+      "sampleAction": "KST 23:30 오너 브리핑 생성 · 배포 동결 상태 확인 · L3 승인 대기 2건 요약 완료",
+      "dailyCheckItem": "간밤 23:30 일일 브리핑 생성 및 배포 동결(Freeze)·컨펌 대기 큐 집계 여부 확인",
+      "healthyCriteria": "일일 브리핑 정상 생성 · 에이전트 충돌 0건 · 동결 구간 위반 배포 0건"
     },
     {
       "id": "secops",
@@ -32,7 +34,9 @@
       "accent": "#34d399",
       "cronKst": "24/7 상시(1분) + 매일 02:00 KST",
       "mission": "실시간 WAF/Rate-limit 차단, npm audit·Secret·CSP 위반 로그 스캔, OWASP LLM 프롬프트 인젝션 및 자해 위기 발화 가드레일 감시",
-      "sampleAction": "OWASP 7대 헤더 200 OK 검증 · npm audit 취약점 0건 · 프롬프트 인젝션 탐지 규칙 정상"
+      "sampleAction": "OWASP 7대 헤더 200 OK 검증 · npm audit 취약점 0건 · 프롬프트 인젝션 탐지 규칙 정상",
+      "dailyCheckItem": "02:00 KST 야간 보안 스캔(npm audit·시크릿·OWASP 7대 헤더·CSP) 통과 확인",
+      "healthyCriteria": "High/Critical CVE 0건 · 추적 시크릿 0건 · OWASP 7대 헤더 100% 활성"
     },
     {
       "id": "sre-dev",
@@ -42,7 +46,9 @@
       "accent": "#60a5fa",
       "cronKst": "24/7 상시(1분) + 03:00 / 18:00 KST",
       "mission": "전 라우트 합성 헬스체크, 5xx > 1% 시 3분 내 Vercel 자동 롤백, Supabase RLS·DB 백업·결제 웹훅 정합성 감시",
-      "sampleAction": "14개 SPA 딥링크 HTTP 200 확인 · DB RLS 정책 활성 · 롤백 스냅샷 최신 유지"
+      "sampleAction": "14개 SPA 딥링크 HTTP 200 확인 · DB RLS 정책 활성 · 롤백 스냅샷 최신 유지",
+      "dailyCheckItem": "라이브 14개 SPA 경로 HTTP 200·응답 상태 및 3분 자동 롤백 발동 이력 확인",
+      "healthyCriteria": "14/14 경로 HTTP 200 · 5xx 에러율 < 1% · 롤백/백업 스냅샷 최신 유지"
     },
     {
       "id": "frontend-cro",
@@ -52,7 +58,9 @@
       "accent": "#e9a1ba",
       "cronKst": "매일 03:00 & 15:00 KST",
       "mission": "Core Web Vitals(LCP/CLS/INP) 및 번들 크기 회귀 차단, 이탈 구간 CTA/카피 A/B 실험 PR 생성, 접근성·다국어 보완",
-      "sampleAction": "Vite 번들 청크 분리 검증 완료 · 타로 키보드 접근성 OK · CRO 실험 후보 2건 대기"
+      "sampleAction": "Vite 번들 청크 분리 검증 완료 · 타로 키보드 접근성 OK · CRO 실험 후보 2건 대기",
+      "dailyCheckItem": "번들/성능 회귀 여부, 4-뷰포트 반응형 깨짐 및 CRO/UX 개선 후보 안건 확인",
+      "healthyCriteria": "빌드 오류·청크 폭증 0건 · 모바일(360/390px) 가로스크롤 0px · 접근성 정상"
     },
     {
       "id": "qa-gatekeeper",
@@ -62,7 +70,9 @@
       "accent": "#fbbf24",
       "cronKst": "모든 PR 즉시 + 매일 03:30 KST",
       "mission": "qa/qa-dataset.json 기반 4개 뷰포트(360/390/1024/1440) 시각·가로스크롤·콘솔 회귀 검증, 100% PASS 시만 머지 허용",
-      "sampleAction": "qa/qa-dataset.json 22/22 PASS · mainShiftX=0 · SAST XSS 싱크 0건 통과"
+      "sampleAction": "qa/qa-dataset.json 28/28 PASS · mainShiftX=0 · SAST XSS 싱크 0건 통과",
+      "dailyCheckItem": "qa/qa-dataset.json 전 케이스 PASS 및 SAST XSS 싱크 스캔 결과 확인",
+      "healthyCriteria": "qa-dataset 전 케이스 100% PASS (28/28) · 금지 XSS 싱크 0건 · 회귀 실패 0건"
     },
     {
       "id": "cs-retention",
@@ -72,7 +82,9 @@
       "accent": "#f472b6",
       "cronKst": "24/7 실시간(<10초) + 08:00 / 18:30 KST",
       "mission": "고객 문의 10초 내 자동 응대, 버그/결제 오류 SRE 자동 라우팅, 08:00 모닝 DM 및 48h 휴면 위험 유저 맞춤 리텐션 DM 발송",
-      "sampleAction": "모닝 선제 DM 스케줄 정상 · 48h 휴면 리마인드 큐 준비 · CS 자동 해결률 목표 92%"
+      "sampleAction": "모닝 선제 DM 스케줄 정상 · 48h 휴면 리마인드 큐 준비 · CS 자동 해결률 목표 92%",
+      "dailyCheckItem": "전일 고객 문의 미응답·에스컬레이션 건수 및 08:00 모닝 선제 DM 대기열 확인",
+      "healthyCriteria": "미응답 CS 0건 · 결제/버그 SRE 즉시 이관 정상 · 모닝 DM 발송 큐 정상"
     },
     {
       "id": "content-lore",
@@ -82,7 +94,9 @@
       "accent": "#d8b58d",
       "cronKst": "매일 00:00 KST + 화/목 15:00 KST",
       "mission": "매일 자정 타로·오행·24h 모멘츠 갱신, 주간 신규 스토리 분기·캐스트 대사 생성 및 35mm 시네마틱 톤 일관성 검수",
-      "sampleAction": "자정 타로 시드 전환 대기 · 5인 캐스트 모멘츠 톤 일관성 100% 검증"
+      "sampleAction": "자정 타로 시드 전환 대기 · 5인 캐스트 모멘츠 톤 일관성 100% 검증",
+      "dailyCheckItem": "00:05 KST 자정 타로 시드 전환 및 24h 모멘츠·5인 캐스트 톤 일관성 확인",
+      "healthyCriteria": "금일 타로·모멘츠 정상 갱신 · 세계관 톤 및 위기 가드레일 위반 0건"
     },
     {
       "id": "growth-seo",
@@ -92,7 +106,9 @@
       "accent": "#a78bfa",
       "cronKst": "매일 06:30 & 12:30 KST",
       "mission": "사주/운세/AI채팅 검색 트렌드 기반 /contents SEO 아티클 자동 발행, sitemap 갱신, SNS 포토카드 티저 예약 배포",
-      "sampleAction": "robots.txt · sitemap.xml · Open Graph 메타 검증 완료 · 주간 SEO 키워드 3건 큐잉"
+      "sampleAction": "robots.txt · sitemap.xml · Open Graph 메타 검증 완료 · 주간 SEO 키워드 3건 큐잉",
+      "dailyCheckItem": "06:00 KST SEO 아티클 준비·robots/sitemap/OG 메타 및 SNS 티저 예약 확인",
+      "healthyCriteria": "sitemap·robots·OG 메타 정상 · SEO/SNS 발행 스케줄 누락 0건"
     },
     {
       "id": "analytics-finops",
@@ -102,7 +118,9 @@
       "accent": "#38bdf8",
       "cronKst": "매일 06:00 & 23:30 KST",
       "mission": "DAU·리텐션·전환율·LLM/TTS/Vercel 원가 집계, 일일 예산 85% 도달 시 Flash 모델 자동 다운시프트로 원가 폭주 차단",
-      "sampleAction": "현재 정적 호스팅 원가 ₩0 · 일일 예산 상한 $50 하드캡 감시 활성"
+      "sampleAction": "현재 정적 호스팅 원가 ₩0 · 일일 예산 상한 $50 하드캡 감시 활성",
+      "dailyCheckItem": "06:00 KST 전일 API 원가 소진율(70/85/100% 하드캡) 및 KPI 급락 여부 확인",
+      "healthyCriteria": "일일 예산($50) 70% 미만(정상 구간) · 원가 폭주/다운시프트 미발동"
     }
   ],
   "scheduleKst": [

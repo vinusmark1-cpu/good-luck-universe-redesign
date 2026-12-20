@@ -191,6 +191,14 @@ function assessHeaderStrength(getHeader) {
   }
   const baseUri = csp.get('base-uri');
   if (!baseUri || !(baseUri.includes("'self'") || baseUri.includes("'none'"))) problems.push("CSP: base-uri must be 'self' or 'none'");
+  const connectSrc = csp.get('connect-src') ?? csp.get('default-src');
+  if (!connectSrc || connectSrc.length === 0) {
+    problems.push('CSP: missing connect-src');
+  } else {
+    for (const bad of ['*', 'https:', 'http:', 'data:', 'ws:', 'wss:']) {
+      if (connectSrc.includes(bad)) problems.push(`CSP: connect-src allows wildcard/scheme ${bad}`);
+    }
+  }
 
   const hsts = String(getHeader('strict-transport-security') ?? '');
   const maxAgeMatch = /max-age\s*=\s*"?(\d+)"?/i.exec(hsts);

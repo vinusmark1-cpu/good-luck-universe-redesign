@@ -2,8 +2,8 @@
   "schemaVersion": "1.0.0",
   "project": "GOOD LUCK UNIVERSE (good-luck-universe-redesign)",
   "productionUrl": "https://good-luck-universe-redesign.vercel.app",
-  "releaseVersion": "v2.3-cyber-hardening",
-  "auditedAt": "2026-12-19T18:03:00Z",
+  "releaseVersion": "v2.4-morning-owner-ops",
+  "auditedAt": "2026-12-20T16:04:00Z",
   "viewports": [
     { "id": "mobile-xs", "label": "Mobile XS (Galaxy S / Compact)", "width": 360, "height": 800 },
     { "id": "mobile-std", "label": "Mobile Standard (iPhone 14/15)", "width": 390, "height": 844 },
@@ -11,11 +11,11 @@
     { "id": "desktop-xl", "label": "Desktop Standard", "width": 1440, "height": 900 }
   ],
   "summary": {
-    "totalCases": 26,
+    "totalCases": 28,
     "defectsFoundBeforeFix": 22,
     "defectsFixedAndVerified": 22,
-    "regressionChecksPassed": 4,
-    "passed": 26,
+    "regressionChecksPassed": 6,
+    "passed": 28,
     "failed": 0,
     "consoleErrors": 0,
     "horizontalOverflowDetected": false
@@ -576,6 +576,56 @@
       },
       "status": "PASS",
       "checked": true
+    },
+    {
+      "id": "QA-027",
+      "category": "autonomous_ops_morning_routine",
+      "severity": "P0",
+      "route": "/ops",
+      "viewports": ["360x800", "390x844", "1440x900"],
+      "component": "OpsCommandPage · Daily Morning 6-Step Owner Routine & 9-Agent Checkboard (useOpsReviewStore)",
+      "checkItem": "매일 오전 1회(3분) 6단계 체크리스트(m1~m6) 완료·배지 전환 및 9개 담당 에이전트 일일 상태(정상/개선 필요/미수행)·일괄 확인·개선 안건 등록의 KST 일자별 localStorage 영속성, __proto__/constructor/prototype 오염 차단 및 360/390/1440px 무오버플로우 검증",
+      "beforeDefect": "신규 v2.4 오전 3분 대표 점검 루틴 및 9-에이전트 일일 체크보드 최초 검증",
+      "rootCause": "New v2.4 daily owner morning checklist and 9-agent checkboard feature",
+      "fixFiles": [
+        "src/store/useOpsReviewStore.ts",
+        "src/pages/OpsCommandPage.tsx",
+        "ops/agents-registry.json",
+        "docs/09-DAILY-MORNING-OWNER-CHECKLIST.md"
+      ],
+      "fixSummary": "KST 날짜별 6단계 오전 루틴·9개 에이전트 일일 확인 상태 Zustand+persist 저장(QuotaExceededError 안전 래퍼·FORBIDDEN_KEYS 차단·길이/개수 상한) 및 모바일 360/390px·데스크톱 1440px 가로 오버플로우 0px 검증 완료",
+      "verificationMetrics": {
+        "mobile360": "vw=360, sw=360, clippedCount=0, pageErrors=0",
+        "mobile390": "vw=390, sw=390, clippedCount=0, 6/6 routine & 9-agent verify & IMP-07 flag persisted across reload, pageErrors=0",
+        "desktop1440": "vw=1440, sw=1440, clippedCount=0, pageErrors=0",
+        "securityStore": "__proto__/constructor/prototype blocked, polluted=false, queue capped<=50, note<=200, title<=140, memo<=300"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-028",
+      "category": "autonomous_ops_confirm_inbox_and_csp",
+      "severity": "P0",
+      "route": "/ops",
+      "viewports": ["390x844", "1440x900"],
+      "component": "OpsCommandPage · Owner Confirm Inbox, Markdown/JSON Export & Scoped GitHub Actions Live Feed",
+      "checkItem": "대표 컨펌 인박스(IMP-01~06 기본 큐, 신규 요청 추가, 컨펌/보류/완료 결정 및 300자 수정 메모 영속화, 필터 알약 shrink-0 whitespace-nowrap + pr-4, Markdown 실행 지시서 복사/JSON 내보내기)와 실시간 GitHub Actions 크론 피드(8초 타임아웃·403 폴백·rel=noopener noreferrer·URL 접두사 검증) 및 CSP connect-src 'self' https://api.github.com 와일드카드 차단 게이트 확인",
+      "beforeDefect": "신규 v2.4 영속 컨펌 인박스, 실행 지시서 내보내기, 실시간 GitHub Actions 피드 및 최소권한 CSP connect-src 확장 최초 검증",
+      "rootCause": "New v2.4 confirm inbox, scoped GitHub API feed, and CSP connect-src hardening",
+      "fixFiles": [
+        "src/store/useOpsReviewStore.ts",
+        "src/pages/OpsCommandPage.tsx",
+        "vercel.json",
+        "scripts/qa-gate.mjs"
+      ],
+      "fixSummary": "컨펌 결정/메모 영속화 및 Markdown/JSON 내보내기, GitHub Actions 피드 javascript: URL 차단·noopener noreferrer·403 graceful fallback, vercel.json connect-src 'self' https://api.github.com 및 qa-gate.mjs connect-src 와일드카드/스킴 차단 검증 완료",
+      "verificationMetrics": {
+        "mobile390": "pillWrap=0, badLinks=0 (javascript: sanitized), 403 fallback active, IMP-01 decision & memo persisted across reload",
+        "securityGate": "CSP connect-src strictly 'self' https://api.github.com, 0 SAST sinks across 34 files, npm audit 0 high/critical vulns"
+      },
+      "status": "PASS",
+      "checked": true
     }
   ],
   "history": [
@@ -605,6 +655,15 @@
       "defectsFound": 4,
       "defectsFixed": 4,
       "passRate": "100% (26/26)"
+    },
+    {
+      "cycleId": "QA-CYCLE-04",
+      "date": "2026-12-20",
+      "releaseVersion": "v2.4-morning-owner-ops",
+      "focus": "v2.4 매일 오전 1회(3분) 대표 점검 체크리스트·9-에이전트 일일 체크보드·영속 대표 컨펌 인박스(Markdown/JSON 내보내기)·실시간 GitHub Actions 크론 피드 및 최소권한 CSP connect-src 검증",
+      "defectsFound": 0,
+      "defectsFixed": 0,
+      "passRate": "100% (28/28)"
     }
   ]
 }
