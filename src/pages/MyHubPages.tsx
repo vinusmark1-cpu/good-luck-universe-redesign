@@ -122,15 +122,17 @@ export function MyPage() {
             )}
           </span>
         </Link>
-        <Link to="/ops" className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-[var(--bg-surface)]/70">
-          <span className="flex items-center gap-3 font-semibold min-w-0">
-            <ShieldCheck className="w-4 h-4 shrink-0 text-[#34d399]" />
-            <span className="truncate">{t('24×7 무인 운영 관제탑 (Ops)', '24×7 Autonomous Ops Console')}</span>
-          </span>
-          <span className="text-[13.5px] text-[#34d399] font-medium shrink-0 whitespace-nowrap">
-            {t('9-에이전트 현황 →', '9-Agent Status →')}
-          </span>
-        </Link>
+        {import.meta.env.VITE_APP_MODE !== 'consumer' && (
+          <Link to="/ops" className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-[var(--bg-surface)]/70">
+            <span className="flex items-center gap-3 font-semibold min-w-0">
+              <ShieldCheck className="w-4 h-4 shrink-0 text-[#34d399]" />
+              <span className="truncate">{t('24×7 무인 운영 관제탑 (Ops)', '24×7 Autonomous Ops Console')}</span>
+            </span>
+            <span className="text-[13.5px] text-[#34d399] font-medium shrink-0 whitespace-nowrap">
+              {t('9-에이전트 현황 →', '9-Agent Status →')}
+            </span>
+          </Link>
+        )}
       </div>
 
       {/* Destructive Local Wipe (SEC-11: 2-Step Confirmation) */}

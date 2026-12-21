@@ -1,5 +1,7 @@
 node_modules
 dist
+dist-consumer
+dist-ops
 .vercel
 .DS_Store
 *.log

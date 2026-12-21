@@ -8,43 +8,72 @@ import { recordTelemetry } from './lib/telemetry';
 // Eager Home for fastest LCP, lazy-load secondary categories for optimal bundle splitting
 import HomePage from './pages/HomePage';
 
-const WorldsPage = lazy(() => import('./pages/WorldsPage'));
-const CastListPage = lazy(() => import('./pages/CastListPage'));
-const CastProfilePage = lazy(() => import('./pages/CastProfilePage'));
-const ChatInboxPage = lazy(() => import('./pages/ChatInboxPage'));
-const TalkRoomPage = lazy(() => import('./pages/TalkRoomPage'));
-const StoriesPage = lazy(() => import('./pages/StoriesPage'));
-const SceneReaderPage = lazy(() => import('./pages/SceneReaderPage'));
-const EventsPage = lazy(() => import('./pages/EventsPage'));
-const ContentsPage = lazy(() => import('./pages/ContentsPage'));
-const MembershipPage = lazy(() => import('./pages/MembershipPage'));
-const OpsCommandPage = lazy(() => import('./pages/OpsCommandPage'));
+const WorldsPage =
+  import.meta.env.VITE_APP_MODE === 'ops' ? null : lazy(() => import('./pages/WorldsPage'));
+const CastListPage =
+  import.meta.env.VITE_APP_MODE === 'ops' ? null : lazy(() => import('./pages/CastListPage'));
+const CastProfilePage =
+  import.meta.env.VITE_APP_MODE === 'ops' ? null : lazy(() => import('./pages/CastProfilePage'));
+const ChatInboxPage =
+  import.meta.env.VITE_APP_MODE === 'ops' ? null : lazy(() => import('./pages/ChatInboxPage'));
+const TalkRoomPage =
+  import.meta.env.VITE_APP_MODE === 'ops' ? null : lazy(() => import('./pages/TalkRoomPage'));
+const StoriesPage =
+  import.meta.env.VITE_APP_MODE === 'ops' ? null : lazy(() => import('./pages/StoriesPage'));
+const SceneReaderPage =
+  import.meta.env.VITE_APP_MODE === 'ops' ? null : lazy(() => import('./pages/SceneReaderPage'));
+const EventsPage =
+  import.meta.env.VITE_APP_MODE === 'ops' ? null : lazy(() => import('./pages/EventsPage'));
+const ContentsPage =
+  import.meta.env.VITE_APP_MODE === 'ops' ? null : lazy(() => import('./pages/ContentsPage'));
+const MembershipPage =
+  import.meta.env.VITE_APP_MODE === 'ops' ? null : lazy(() => import('./pages/MembershipPage'));
+const OpsCommandPage =
+  import.meta.env.VITE_APP_MODE === 'consumer'
+    ? null
+    : lazy(() => import('./pages/OpsCommandPage'));
+const OpsStandaloneShell =
+  import.meta.env.VITE_APP_MODE === 'ops'
+    ? lazy(() =>
+        import('./components/shell/OpsStandaloneShell').then((m) => ({
+          default: m.OpsStandaloneShell,
+        }))
+      )
+    : null;
 
-const FortuneHubPage = lazy(() =>
-  import('./pages/FortunePages').then((m) => ({ default: m.FortuneHubPage }))
-);
-const Report2027Page = lazy(() =>
-  import('./pages/FortunePages').then((m) => ({ default: m.Report2027Page }))
-);
-const DailyFortunePage = lazy(() =>
-  import('./pages/FortunePages').then((m) => ({ default: m.DailyFortunePage }))
-);
-const FortuneArchivePage = lazy(() =>
-  import('./pages/FortunePages').then((m) => ({ default: m.FortuneArchivePage }))
-);
+const FortuneHubPage =
+  import.meta.env.VITE_APP_MODE === 'ops'
+    ? null
+    : lazy(() => import('./pages/FortunePages').then((m) => ({ default: m.FortuneHubPage })));
+const Report2027Page =
+  import.meta.env.VITE_APP_MODE === 'ops'
+    ? null
+    : lazy(() => import('./pages/FortunePages').then((m) => ({ default: m.Report2027Page })));
+const DailyFortunePage =
+  import.meta.env.VITE_APP_MODE === 'ops'
+    ? null
+    : lazy(() => import('./pages/FortunePages').then((m) => ({ default: m.DailyFortunePage })));
+const FortuneArchivePage =
+  import.meta.env.VITE_APP_MODE === 'ops'
+    ? null
+    : lazy(() => import('./pages/FortunePages').then((m) => ({ default: m.FortuneArchivePage })));
 
-const MyPage = lazy(() =>
-  import('./pages/MyHubPages').then((m) => ({ default: m.MyPage }))
-);
-const SavedCastsPage = lazy(() =>
-  import('./pages/MyHubPages').then((m) => ({ default: m.SavedCastsPage }))
-);
-const BondsPage = lazy(() =>
-  import('./pages/MyHubPages').then((m) => ({ default: m.BondsPage }))
-);
-const PrivacyPage = lazy(() =>
-  import('./pages/MyHubPages').then((m) => ({ default: m.PrivacyPage }))
-);
+const MyPage =
+  import.meta.env.VITE_APP_MODE === 'ops'
+    ? null
+    : lazy(() => import('./pages/MyHubPages').then((m) => ({ default: m.MyPage })));
+const SavedCastsPage =
+  import.meta.env.VITE_APP_MODE === 'ops'
+    ? null
+    : lazy(() => import('./pages/MyHubPages').then((m) => ({ default: m.SavedCastsPage })));
+const BondsPage =
+  import.meta.env.VITE_APP_MODE === 'ops'
+    ? null
+    : lazy(() => import('./pages/MyHubPages').then((m) => ({ default: m.BondsPage })));
+const PrivacyPage =
+  import.meta.env.VITE_APP_MODE === 'ops'
+    ? null
+    : lazy(() => import('./pages/MyHubPages').then((m) => ({ default: m.PrivacyPage })));
 
 /**
  * SEC-05: Top-Level GlobalErrorBoundary wrapping AppShell + Routes
@@ -158,6 +187,45 @@ function PageFallback() {
 export default function App() {
   const theme = useUniverseStore((s) => s.theme);
 
+  const toaster = (
+    <Toaster
+      position="bottom-right"
+      theme={theme}
+      toastOptions={{
+        style: {
+          background: 'var(--bg-elevated)',
+          color: 'var(--text-primary)',
+          border: '1px solid var(--border-strong)',
+        },
+      }}
+    />
+  );
+
+  // IMP-02: Standalone Ops subdomain build (`VITE_APP_MODE=ops`)
+  // Mounts OpsCommandPage directly at `/` and `/ops` inside a minimal zero-clutter Ops shell.
+  if (import.meta.env.VITE_APP_MODE === 'ops' && OpsStandaloneShell && OpsCommandPage) {
+    return (
+      <GlobalErrorBoundary>
+        <BrowserRouter>
+          <Suspense fallback={<PageFallback />}>
+            <OpsStandaloneShell>
+              <LocationAwareRouteBoundary>
+                <Suspense fallback={<PageFallback />}>
+                  <Routes>
+                    <Route path="/" element={<OpsCommandPage />} />
+                    <Route path="/ops" element={<OpsCommandPage />} />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
+                </Suspense>
+              </LocationAwareRouteBoundary>
+            </OpsStandaloneShell>
+          </Suspense>
+          {toaster}
+        </BrowserRouter>
+      </GlobalErrorBoundary>
+    );
+  }
+
   return (
     <GlobalErrorBoundary>
       <BrowserRouter>
@@ -166,43 +234,35 @@ export default function App() {
             <Suspense fallback={<PageFallback />}>
               <Routes>
                 <Route path="/" element={<HomePage />} />
-                <Route path="/worlds" element={<WorldsPage />} />
-                <Route path="/worlds/:slug" element={<WorldsPage />} />
-                <Route path="/cast" element={<CastListPage />} />
-                <Route path="/cast/:id" element={<CastProfilePage />} />
-                <Route path="/chat" element={<ChatInboxPage />} />
-                <Route path="/talk/:id" element={<TalkRoomPage />} />
-                <Route path="/stories" element={<StoriesPage />} />
-                <Route path="/stories/:id" element={<SceneReaderPage />} />
-                <Route path="/fortune" element={<FortuneHubPage />} />
-                <Route path="/fortune/report-2027" element={<Report2027Page />} />
-                <Route path="/fortune/daily" element={<DailyFortunePage />} />
-                <Route path="/fortune/archive" element={<FortuneArchivePage />} />
-                <Route path="/events" element={<EventsPage />} />
-                <Route path="/contents" element={<ContentsPage />} />
-                <Route path="/contents/:slug" element={<ContentsPage />} />
-                <Route path="/membership" element={<MembershipPage />} />
-                <Route path="/me" element={<MyPage />} />
-                <Route path="/saved" element={<SavedCastsPage />} />
-                <Route path="/bonds" element={<BondsPage />} />
-                <Route path="/privacy" element={<PrivacyPage />} />
-                <Route path="/ops" element={<OpsCommandPage />} />
+                {WorldsPage && <Route path="/worlds" element={<WorldsPage />} />}
+                {WorldsPage && <Route path="/worlds/:slug" element={<WorldsPage />} />}
+                {CastListPage && <Route path="/cast" element={<CastListPage />} />}
+                {CastProfilePage && <Route path="/cast/:id" element={<CastProfilePage />} />}
+                {ChatInboxPage && <Route path="/chat" element={<ChatInboxPage />} />}
+                {TalkRoomPage && <Route path="/talk/:id" element={<TalkRoomPage />} />}
+                {StoriesPage && <Route path="/stories" element={<StoriesPage />} />}
+                {SceneReaderPage && <Route path="/stories/:id" element={<SceneReaderPage />} />}
+                {FortuneHubPage && <Route path="/fortune" element={<FortuneHubPage />} />}
+                {Report2027Page && <Route path="/fortune/report-2027" element={<Report2027Page />} />}
+                {DailyFortunePage && <Route path="/fortune/daily" element={<DailyFortunePage />} />}
+                {FortuneArchivePage && <Route path="/fortune/archive" element={<FortuneArchivePage />} />}
+                {EventsPage && <Route path="/events" element={<EventsPage />} />}
+                {ContentsPage && <Route path="/contents" element={<ContentsPage />} />}
+                {ContentsPage && <Route path="/contents/:slug" element={<ContentsPage />} />}
+                {MembershipPage && <Route path="/membership" element={<MembershipPage />} />}
+                {MyPage && <Route path="/me" element={<MyPage />} />}
+                {SavedCastsPage && <Route path="/saved" element={<SavedCastsPage />} />}
+                {BondsPage && <Route path="/bonds" element={<BondsPage />} />}
+                {PrivacyPage && <Route path="/privacy" element={<PrivacyPage />} />}
+                {import.meta.env.VITE_APP_MODE !== 'consumer' && OpsCommandPage && (
+                  <Route path="/ops" element={<OpsCommandPage />} />
+                )}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>
           </LocationAwareRouteBoundary>
         </AppShell>
-        <Toaster
-          position="bottom-right"
-          theme={theme}
-          toastOptions={{
-            style: {
-              background: 'var(--bg-elevated)',
-              color: 'var(--text-primary)',
-              border: '1px solid var(--border-strong)',
-            },
-          }}
-        />
+        {toaster}
       </BrowserRouter>
     </GlobalErrorBoundary>
   );

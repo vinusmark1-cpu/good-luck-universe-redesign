@@ -536,7 +536,9 @@ export function AppShell({ children }: AppShellProps) {
                     <Link to="/privacy" className="hover:text-[var(--text-primary)]">{dict.footer.termsRefund}</Link>
                     <Link to="/privacy" className="font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{dict.footer.privacyPolicy}</Link>
                     <Link to="/me" className="hover:text-[var(--text-primary)]">{dict.footer.myPage}</Link>
-                    <Link to="/ops" className="hover:text-[var(--text-primary)]">{dict.footer.opsConsole}</Link>
+                    {import.meta.env.VITE_APP_MODE !== 'consumer' && (
+                      <Link to="/ops" className="hover:text-[var(--text-primary)]">{dict.footer.opsConsole}</Link>
+                    )}
                     <Link to="/" className="hover:text-[var(--text-primary)]">{dict.footer.portal}</Link>
                   </div>
                 </div>

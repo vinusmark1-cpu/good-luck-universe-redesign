@@ -17,5 +17,6 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "ops"]
+  "include": ["src", "ops"],
+  "exclude": ["supabase/functions", "dist", "dist-consumer", "dist-ops", "node_modules"]
 }
