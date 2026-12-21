@@ -31,6 +31,7 @@ import { parseSafeRoleIndex } from '../../lib/security';
 import { CmdkPalette } from './CmdkPalette';
 import { ProactiveFloatingDM } from '../proactive/ProactiveFloatingDM';
 import { SilentErrorBoundary } from './SilentErrorBoundary';
+import { useT } from '../../i18n/translations';
 
 const PhotoCollectedModal = lazy(() =>
   import('../proactive/PhotoCollectedModal').then((m) => ({ default: m.PhotoCollectedModal }))
@@ -45,6 +46,7 @@ export function AppShell({ children }: AppShellProps) {
   const navigate = useNavigate();
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { isEn, dict, worldMeta, tarotMeta } = useT();
 
   const {
     nickname,
@@ -93,6 +95,7 @@ export function AppShell({ children }: AppShellProps) {
     dailyTarot && dailyTarot.dateKey === getTodayKey()
       ? TAROT_CARDS.find((c) => c.id === dailyTarot.cardId) ?? null
       : null;
+  const todayTarotLocalized = todayTarotCard ? tarotMeta(todayTarotCard) : null;
 
   const lastChatCast = lastThreadKey ? getCastById(lastThreadKey.split(':')[0]) : null;
   const lastChatRoleIdx =
@@ -109,13 +112,13 @@ export function AppShell({ children }: AppShellProps) {
   };
 
   const navItems = [
-    { to: '/', label: lang === 'en' ? 'Home' : '홈', end: true },
-    { to: '/worlds', label: lang === 'en' ? 'Worlds' : '세계관' },
-    { to: '/cast', label: lang === 'en' ? 'Cast' : '캐릭터 탐색' },
-    { to: '/chat', label: lang === 'en' ? 'Chat' : '대화하기' },
-    { to: '/stories', label: lang === 'en' ? 'Stories' : '스토리' },
-    { to: '/fortune', label: lang === 'en' ? 'Fortune' : '운세·리포트' },
-    { to: '/events', label: lang === 'en' ? 'Events' : '이벤트' },
+    { to: '/', label: dict.nav.home, end: true },
+    { to: '/worlds', label: dict.nav.worlds },
+    { to: '/cast', label: dict.nav.cast },
+    { to: '/chat', label: dict.nav.chat },
+    { to: '/stories', label: dict.nav.stories },
+    { to: '/fortune', label: dict.nav.fortune },
+    { to: '/events', label: dict.nav.events },
   ];
 
   const worldIcons: Record<string, React.ReactNode> = {
@@ -150,7 +153,7 @@ export function AppShell({ children }: AppShellProps) {
           </Link>
 
           {/* Desktop Center Nav */}
-          <nav aria-label="주요 카테고리" className="hidden xl:flex items-center gap-1">
+          <nav aria-label={dict.nav.ariaMain} className="hidden xl:flex items-center gap-1">
             {navItems.map((item) => (
               <NavLink
                 key={item.to}
@@ -189,13 +192,11 @@ export function AppShell({ children }: AppShellProps) {
             <button
               type="button"
               onClick={() => setCmdkOpen(true)}
-              aria-label="캐릭터 및 세계관 통합 검색"
+              aria-label={dict.nav.searchAria}
               className="min-h-[44px] lg:min-h-[38px] px-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[13px] text-[var(--text-secondary)] flex items-center gap-2 transition-colors cursor-pointer"
             >
               <Search className="w-4 h-4 shrink-0" />
-              <span className="hidden md:inline whitespace-nowrap">
-                {lang === 'en' ? 'Search' : '캐릭터 검색'}
-              </span>
+              <span className="hidden md:inline whitespace-nowrap">{dict.nav.search}</span>
               <kbd className="hidden lg:inline-block px-1.5 py-0.5 text-[10.5px] rounded bg-[var(--bg-canvas)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
                 ⌘K
               </kbd>
@@ -204,7 +205,7 @@ export function AppShell({ children }: AppShellProps) {
             {/* Saved Heart */}
             <Link
               to="/saved"
-              aria-label="찜한 캐스트"
+              aria-label={dict.nav.savedAria}
               className="relative w-11 h-11 lg:w-9 lg:h-9 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             >
               <Heart className="w-4 h-4" />
@@ -222,14 +223,14 @@ export function AppShell({ children }: AppShellProps) {
                 toggleLang();
                 toast(lang === 'ko' ? 'Switched interface to English.' : '한국어 인터페이스로 전환했습니다.');
               }}
-              className="hidden sm:flex h-9 px-2.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[12px] font-semibold text-[var(--text-secondary)] items-center cursor-pointer"
+              className="hidden sm:flex h-9 px-2.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[12px] font-semibold text-[var(--text-secondary)] items-center cursor-pointer shrink-0 whitespace-nowrap"
             >
               {lang.toUpperCase()}
             </button>
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="다크/라이트 모드 전환"
+              aria-label={dict.nav.themeAria}
               className="hidden sm:flex w-9 h-9 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] items-center justify-center text-[var(--text-secondary)] cursor-pointer"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -238,7 +239,7 @@ export function AppShell({ children }: AppShellProps) {
             {/* Profile Avatar */}
             <Link
               to="/me"
-              aria-label="마이 페이지"
+              aria-label={dict.nav.profileAria}
               className="hidden sm:flex h-9 px-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] items-center gap-2 text-[12.5px] font-medium text-[var(--text-primary)]"
             >
               <User className="w-3.5 h-3.5 text-[var(--world-destiny)]" />
@@ -251,7 +252,7 @@ export function AppShell({ children }: AppShellProps) {
               onClick={handlePrimaryChatCta}
               className="lg:hidden btn-ivory shrink-0 whitespace-nowrap min-h-[40px] px-3.5 rounded-full text-[12.5px] font-semibold cursor-pointer"
             >
-              {lastChatCast ? '이어하기' : '대화 시작'}
+              {lastChatCast ? dict.nav.mobileResume : dict.nav.mobileStart}
             </button>
           </div>
         </div>
@@ -263,7 +264,7 @@ export function AppShell({ children }: AppShellProps) {
       <div className="max-w-[1480px] mx-auto flex relative z-10">
         {/* Fixed Left Sidebar Rail (Desktop >= lg) */}
         <aside
-          aria-label="사이드바 내비게이션"
+          aria-label={dict.rail.ariaSidebar}
           className="hidden lg:flex flex-col justify-between w-[252px] shrink-0 sticky top-16 h-[calc(100vh-4rem)] border-r border-[var(--border-subtle)] bg-[var(--bg-rail)]/85 px-4 py-5 overflow-y-auto no-scrollbar"
         >
           <div className="space-y-6">
@@ -271,62 +272,74 @@ export function AppShell({ children }: AppShellProps) {
             <button
               type="button"
               onClick={handlePrimaryChatCta}
-              className="shimmer-btn btn-ivory w-full min-h-[46px] rounded-2xl text-[14px] font-bold flex items-center justify-center gap-2 cursor-pointer"
+              className="shimmer-btn btn-ivory w-full min-h-[46px] px-3 rounded-2xl text-[14px] font-bold flex items-center justify-center gap-2 cursor-pointer"
             >
-              <MessageCircle className="w-4 h-4" />
-              <span>{lastChatCast ? `${lastChatCast.koName}와 이어하기` : '대화 시작'}</span>
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              <span className="truncate">
+                {lastChatCast
+                  ? isEn
+                    ? `Resume · ${lastChatCast.name}`
+                    : `${lastChatCast.koName}와 이어하기`
+                  : dict.rail.startChat}
+              </span>
             </button>
 
             {/* 3 Worlds Quick Entry */}
             <div className="space-y-1">
               <div className="px-2.5 text-[10.5px] font-semibold tracking-[0.2em] uppercase text-[var(--text-muted)] mb-2">
-                THREE WORLDS
+                {dict.rail.threeWorlds}
               </div>
-              {WORLDS.map((w) => (
-                <NavLink
-                  key={w.id}
-                  to={`/worlds/${w.id}`}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 px-2.5 py-2.5 rounded-xl transition-colors ${
-                      isActive
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
-                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/70 hover:text-[var(--text-primary)]'
-                    }`
-                  }
-                >
-                  <span className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
-                    {worldIcons[w.id]}
-                  </span>
-                  <div className="min-w-0 leading-tight">
-                    <div className="text-[12.5px] font-bold tracking-[0.06em]">{w.code}</div>
-                    <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">{w.tagline}</div>
-                  </div>
-                </NavLink>
-              ))}
+              {WORLDS.map((w) => {
+                const wm = worldMeta(w);
+                return (
+                  <NavLink
+                    key={w.id}
+                    to={`/worlds/${w.id}`}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-2.5 py-2.5 rounded-xl transition-colors ${
+                        isActive
+                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/70 hover:text-[var(--text-primary)]'
+                      }`
+                    }
+                  >
+                    <span className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+                      {worldIcons[w.id]}
+                    </span>
+                    <div className="min-w-0 leading-tight">
+                      <div className="text-[12.5px] font-bold tracking-[0.06em]">{w.code}</div>
+                      <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">{wm.tagline}</div>
+                    </div>
+                  </NavLink>
+                );
+              })}
             </div>
 
             <div className="h-px bg-[var(--border-subtle)]" />
 
             {/* Personal Progression & Utility Links */}
-            <nav aria-label="내 활동 및 메뉴" className="space-y-0.5 text-[13.5px]">
+            <nav aria-label={dict.rail.ariaMenu} className="space-y-0.5 text-[13.5px]">
               <NavLink
                 to="/chat"
                 className={({ isActive }) =>
-                  `flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors ${
+                  `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-colors ${
                     isActive
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/60 hover:text-[var(--text-primary)]'
                   }`
                 }
               >
-                <span className="flex items-center gap-2.5"><MessageCircle className="w-4 h-4" /> 내 대화 기록</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <MessageCircle className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{dict.rail.myChats}</span>
+                </span>
                 {totalUnread > 0 ? (
-                  <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10.5px] font-bold flex items-center justify-center tabular-nums">
+                  <span className="shrink-0 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10.5px] font-bold flex items-center justify-center tabular-nums">
                     {totalUnread}
                   </span>
                 ) : (
                   activeThreadCount > 0 && (
-                    <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] tabular-nums">
+                    <span className="shrink-0 text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] tabular-nums">
                       {activeThreadCount}
                     </span>
                   )
@@ -336,15 +349,18 @@ export function AppShell({ children }: AppShellProps) {
               <NavLink
                 to="/stories"
                 className={({ isActive }) =>
-                  `flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors ${
+                  `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-colors ${
                     isActive
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/60 hover:text-[var(--text-primary)]'
                   }`
                 }
               >
-                <span className="flex items-center gap-2.5"><BookOpen className="w-4 h-4" /> 스토리</span>
-                <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <BookOpen className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{dict.rail.stories}</span>
+                </span>
+                <span className="shrink-0 text-[11px] text-[var(--text-muted)] tabular-nums">
                   {unlockedEndingCount}/{totalEndings}
                 </span>
               </NavLink>
@@ -352,16 +368,19 @@ export function AppShell({ children }: AppShellProps) {
               <NavLink
                 to="/fortune/archive"
                 className={({ isActive }) =>
-                  `flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors ${
+                  `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-colors ${
                     isActive
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/60 hover:text-[var(--text-primary)]'
                   }`
                 }
               >
-                <span className="flex items-center gap-2.5"><Sparkles className="w-4 h-4" /> 내 리포트</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{dict.rail.myReports}</span>
+                </span>
                 {reportArchive.length > 0 && (
-                  <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] tabular-nums">
+                  <span className="shrink-0 text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] tabular-nums">
                     {reportArchive.length}
                   </span>
                 )}
@@ -370,41 +389,50 @@ export function AppShell({ children }: AppShellProps) {
               <NavLink
                 to="/bonds"
                 className={({ isActive }) =>
-                  `flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors ${
+                  `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-colors ${
                     isActive
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/60 hover:text-[var(--text-primary)]'
                   }`
                 }
               >
-                <span className="flex items-center gap-2.5"><Heart className="w-4 h-4" /> 나의 관계</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Heart className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{dict.rail.myBonds}</span>
+                </span>
               </NavLink>
 
               <NavLink
                 to="/contents"
                 className={({ isActive }) =>
-                  `flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors ${
+                  `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-colors ${
                     isActive
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/60 hover:text-[var(--text-primary)]'
                   }`
                 }
               >
-                <span className="flex items-center gap-2.5"><Newspaper className="w-4 h-4" /> 읽을거리 · 포토카드</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Newspaper className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{dict.rail.contents}</span>
+                </span>
               </NavLink>
 
               <NavLink
                 to="/events"
                 className={({ isActive }) =>
-                  `flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors ${
+                  `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-colors ${
                     isActive
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/60 hover:text-[var(--text-primary)]'
                   }`
                 }
               >
-                <span className="flex items-center gap-2.5"><Gift className="w-4 h-4" /> 이벤트 · 우체국</span>
-                <span className="text-[11px] text-[var(--world-destiny)] font-semibold tabular-nums">
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Gift className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{dict.rail.eventsPost}</span>
+                </span>
+                <span className="shrink-0 text-[11px] text-[var(--world-destiny)] font-semibold tabular-nums">
                   {claimedLetters.length}/5
                 </span>
               </NavLink>
@@ -412,17 +440,17 @@ export function AppShell({ children }: AppShellProps) {
               <NavLink
                 to="/membership"
                 className={({ isActive }) =>
-                  `flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors ${
+                  `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-colors ${
                     isActive
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/60 hover:text-[var(--text-primary)]'
                   }`
                 }
               >
-                <span className="flex items-center gap-2.5">
-                  <Crown className="w-4 h-4 text-[var(--world-destiny)]" />
-                  <span>멤버십</span>
-                  <span className="font-serif-kr italic text-[12px] text-[var(--world-destiny)]">Premium</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Crown className="w-4 h-4 shrink-0 text-[var(--world-destiny)]" />
+                  <span className="truncate">{dict.rail.membership}</span>
+                  <span className="shrink-0 font-serif-kr italic text-[12px] text-[var(--world-destiny)]">Premium</span>
                 </span>
               </NavLink>
             </nav>
@@ -436,13 +464,15 @@ export function AppShell({ children }: AppShellProps) {
                 <div className="min-w-0">
                   <div className="text-[10px] font-semibold tracking-[0.18em] uppercase text-[var(--world-destiny)] flex items-center gap-1.5">
                     {!todayTarotCard && <span className="w-1.5 h-1.5 rounded-full bg-[var(--world-destiny)]" />}
-                    DAILY FORTUNE
+                    {dict.rail.dailyFortune}
                   </div>
                   <div className="mt-1 text-[13.5px] font-bold truncate">
-                    {todayTarotCard ? `${todayTarotCard.numeral} · ${todayTarotCard.name.split(' ')[0]}` : '오늘의 운세'}
+                    {todayTarotCard && todayTarotLocalized
+                      ? `${todayTarotCard.numeral} · ${todayTarotLocalized.shortName}`
+                      : dict.rail.dailyFortuneTitle}
                   </div>
                   <div className="mt-0.5 text-[11.5px] text-[var(--text-muted)] truncate">
-                    {todayTarotCard ? todayTarotCard.keyword : '카드 한 장 뽑기 →'}
+                    {todayTarotLocalized ? todayTarotLocalized.keyword : dict.rail.drawOneCard}
                   </div>
                 </div>
                 <div className="w-10 h-13 rounded-lg border border-[var(--world-destiny)]/45 bg-gradient-to-b from-[#231d15] to-[#121018] flex items-center justify-center text-[var(--world-destiny)] font-serif-kr text-[13px] shrink-0 group-hover:scale-105 transition-transform">
@@ -458,23 +488,23 @@ export function AppShell({ children }: AppShellProps) {
               type="button"
               onClick={() => {
                 toggleSound();
-                toast(soundEnabled ? '알림 효과음을 껐습니다.' : '알림 효과음을 켰습니다.');
+                toast(soundEnabled ? dict.rail.soundMutedToast : dict.rail.soundUnmutedToast);
               }}
               className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
             >
-              {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-              <span>{soundEnabled ? '알림 사운드 켜짐' : '알림 사운드 꺼짐'}</span>
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5 shrink-0" /> : <VolumeX className="w-3.5 h-3.5 shrink-0" />}
+              <span className="truncate">{soundEnabled ? dict.rail.soundOn : dict.rail.soundOff}</span>
             </button>
             <button
               type="button"
               onClick={() => {
                 toggleReducedMotion();
-                toast(reducedMotion ? '모션 효과를 다시 켰습니다.' : '모든 모션 효과를 일시정지했습니다.');
+                toast(reducedMotion ? dict.rail.motionResumedToast : dict.rail.motionPausedToast);
               }}
               className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
             >
-              {reducedMotion ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-              <span>{reducedMotion ? '모션 다시 재생' : '모션 일시정지'}</span>
+              {reducedMotion ? <Play className="w-3.5 h-3.5 shrink-0" /> : <Pause className="w-3.5 h-3.5 shrink-0" />}
+              <span className="truncate">{reducedMotion ? dict.rail.motionPlay : dict.rail.motionPause}</span>
             </button>
           </div>
         </aside>
@@ -494,20 +524,20 @@ export function AppShell({ children }: AppShellProps) {
                     GOOD LUCK UNIVERSE
                   </div>
                   <p className="text-[12px] leading-[1.7] text-[var(--text-muted)]">
-                    GOOD LUCK UNIVERSE의 모든 캐릭터와 이야기는 가상의 인물·설정이며 실존 인물·단체와 무관합니다. 사주·타로·운세 콘텐츠는 재미와 위로를 위한 참고용입니다.
+                    {dict.footer.disclaimer}
                   </p>
                   <p className="text-[11.5px] text-[var(--text-muted)]">
-                    GOOD LUCK UNIVERSE · Interactive Prototype v2.2 (상용 오픈 전 정식 사업자·결제 고지 연동 예정)
+                    {dict.footer.versionNote}
                   </p>
                 </div>
                 <div className="pt-5 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[12px] text-[var(--text-muted)]">
                   <div>© 2026 GOOD LUCK UNIVERSE. All rights reserved.</div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                    <Link to="/privacy" className="hover:text-[var(--text-primary)]">이용약관 · 환불 정책</Link>
-                    <Link to="/privacy" className="font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">개인정보 처리방침</Link>
-                    <Link to="/me" className="hover:text-[var(--text-primary)]">마이 페이지</Link>
-                    <Link to="/ops" className="hover:text-[var(--text-primary)]">운영 관제 (24×7)</Link>
-                    <Link to="/" className="hover:text-[var(--text-primary)]">포털</Link>
+                    <Link to="/privacy" className="hover:text-[var(--text-primary)]">{dict.footer.termsRefund}</Link>
+                    <Link to="/privacy" className="font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{dict.footer.privacyPolicy}</Link>
+                    <Link to="/me" className="hover:text-[var(--text-primary)]">{dict.footer.myPage}</Link>
+                    <Link to="/ops" className="hover:text-[var(--text-primary)]">{dict.footer.opsConsole}</Link>
+                    <Link to="/" className="hover:text-[var(--text-primary)]">{dict.footer.portal}</Link>
                   </div>
                 </div>
               </div>
@@ -521,7 +551,7 @@ export function AppShell({ children }: AppShellProps) {
           ================================================================= */}
       {!isTalkRoute && (
         <nav
-          aria-label="모바일 하단 탐색"
+          aria-label={dict.mobileBar.ariaNav}
           className="lg:hidden fixed bottom-0 inset-x-0 z-40 surface-glass border-t border-[var(--border-subtle)]"
         >
           <div className="grid grid-cols-5 h-16">
@@ -529,61 +559,61 @@ export function AppShell({ children }: AppShellProps) {
               to="/"
               end
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-1 text-[11px] ${
+                `flex flex-col items-center justify-center gap-1 text-[11px] whitespace-nowrap min-w-0 ${
                   isActive ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-muted)]'
                 }`
               }
             >
-              <Home className="w-4 h-4" />
-              <span>홈</span>
+              <Home className="w-4 h-4 shrink-0" />
+              <span>{dict.mobileBar.home}</span>
             </NavLink>
             <NavLink
               to="/cast"
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-1 text-[11px] ${
+                `flex flex-col items-center justify-center gap-1 text-[11px] whitespace-nowrap min-w-0 ${
                   isActive ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-muted)]'
                 }`
               }
             >
-              <Users className="w-4 h-4" />
-              <span>캐릭터</span>
+              <Users className="w-4 h-4 shrink-0" />
+              <span>{dict.mobileBar.cast}</span>
             </NavLink>
             <NavLink
               to="/chat"
               className={({ isActive }) =>
-                `relative flex flex-col items-center justify-center gap-1 text-[11px] ${
+                `relative flex flex-col items-center justify-center gap-1 text-[11px] whitespace-nowrap min-w-0 ${
                   isActive ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-muted)]'
                 }`
               }
             >
               <span className="relative">
-                <MessageCircle className="w-4 h-4" />
+                <MessageCircle className="w-4 h-4 shrink-0" />
                 {totalUnread > 0 && (
                   <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-bold flex items-center justify-center tabular-nums">
                     {totalUnread}
                   </span>
                 )}
               </span>
-              <span>대화</span>
+              <span>{dict.mobileBar.chat}</span>
             </NavLink>
             <NavLink
               to="/fortune"
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-1 text-[11px] ${
+                `flex flex-col items-center justify-center gap-1 text-[11px] whitespace-nowrap min-w-0 ${
                   isActive ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-muted)]'
                 }`
               }
             >
-              <Sparkles className="w-4 h-4" />
-              <span>운세</span>
+              <Sparkles className="w-4 h-4 shrink-0" />
+              <span>{dict.mobileBar.fortune}</span>
             </NavLink>
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="flex flex-col items-center justify-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1 text-[11px] whitespace-nowrap min-w-0 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              <Menu className="w-4 h-4" />
-              <span>전체 메뉴</span>
+              <Menu className="w-4 h-4 shrink-0" />
+              <span>{dict.mobileBar.menu}</span>
             </button>
           </div>
         </nav>
@@ -604,7 +634,7 @@ export function AppShell({ children }: AppShellProps) {
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                aria-label="전체 메뉴 닫기"
+                aria-label={dict.drawer.closeAria}
                 className="w-11 h-11 rounded-full bg-[var(--bg-surface)] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -612,29 +642,36 @@ export function AppShell({ children }: AppShellProps) {
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-[13.5px] font-medium">
-              <Link to="/worlds" className="p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
-                <Compass className="w-4 h-4 text-[var(--world-destiny)]" /> 세 개의 세계관
+              <Link to="/worlds" className="min-w-0 p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
+                <Compass className="w-4 h-4 shrink-0 text-[var(--world-destiny)]" />
+                <span className="truncate">{dict.drawer.worlds}</span>
               </Link>
-              <Link to="/stories" className="p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-[var(--world-label)]" /> 스토리 ({unlockedEndingCount}/{totalEndings})
+              <Link to="/stories" className="min-w-0 p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
+                <BookOpen className="w-4 h-4 shrink-0 text-[var(--world-label)]" />
+                <span className="truncate">{dict.drawer.stories} ({unlockedEndingCount}/{totalEndings})</span>
               </Link>
-              <Link to="/events" className="p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
-                <Gift className="w-4 h-4 text-[var(--world-friends)]" /> 이벤트 · 우체국
+              <Link to="/events" className="min-w-0 p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
+                <Gift className="w-4 h-4 shrink-0 text-[var(--world-friends)]" />
+                <span className="truncate">{dict.drawer.events}</span>
               </Link>
-              <Link to="/contents" className="p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
-                <Newspaper className="w-4 h-4" /> 읽을거리 · 3D
+              <Link to="/contents" className="min-w-0 p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
+                <Newspaper className="w-4 h-4 shrink-0" />
+                <span className="truncate">{dict.drawer.contents}</span>
               </Link>
-              <Link to="/membership" className="p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
-                <Crown className="w-4 h-4 text-[var(--world-destiny)]" /> 멤버십
+              <Link to="/membership" className="min-w-0 p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
+                <Crown className="w-4 h-4 shrink-0 text-[var(--world-destiny)]" />
+                <span className="truncate">{dict.drawer.membership}</span>
               </Link>
-              <Link to="/bonds" className="p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
-                <Heart className="w-4 h-4 text-[var(--world-label)]" /> 나의 관계
+              <Link to="/bonds" className="min-w-0 p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
+                <Heart className="w-4 h-4 shrink-0 text-[var(--world-label)]" />
+                <span className="truncate">{dict.drawer.bonds}</span>
               </Link>
-              <Link to="/me" className="p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
-                <User className="w-4 h-4" /> 마이 페이지
+              <Link to="/me" className="min-w-0 p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
+                <User className="w-4 h-4 shrink-0" />
+                <span className="truncate">{dict.drawer.myPage}</span>
               </Link>
-              <Link to="/privacy" className="p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
-                <span>이용 안내 · 약관</span>
+              <Link to="/privacy" className="min-w-0 p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center gap-2">
+                <span className="truncate">{dict.drawer.terms}</span>
               </Link>
             </div>
 
@@ -642,28 +679,31 @@ export function AppShell({ children }: AppShellProps) {
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="min-h-[44px] rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[12.5px] font-medium cursor-pointer"
+                className="min-w-0 min-h-[44px] px-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[12px] font-medium whitespace-nowrap truncate cursor-pointer"
               >
-                {theme === 'dark' ? '라이트 모드' : '다크 모드'}
+                {theme === 'dark' ? dict.drawer.lightMode : dict.drawer.darkMode}
               </button>
               <button
                 type="button"
-                onClick={toggleLang}
-                className="min-h-[44px] rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[12.5px] font-medium cursor-pointer"
+                onClick={() => {
+                  toggleLang();
+                  toast(lang === 'ko' ? 'Switched interface to English.' : '한국어 인터페이스로 전환했습니다.');
+                }}
+                className="min-w-0 min-h-[44px] px-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[12px] font-medium whitespace-nowrap truncate cursor-pointer"
               >
-                언어 ({lang.toUpperCase()})
+                {dict.drawer.language} ({lang.toUpperCase()})
               </button>
               <button
                 type="button"
                 onClick={toggleReducedMotion}
-                className="min-h-[44px] rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[12.5px] font-medium cursor-pointer"
+                className="min-w-0 min-h-[44px] px-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[12px] font-medium whitespace-nowrap truncate cursor-pointer"
               >
-                {reducedMotion ? '모션 켜기' : '모션 정지'}
+                {reducedMotion ? dict.drawer.motionOn : dict.drawer.motionOff}
               </button>
             </div>
 
             <div className="mt-4 text-[11.5px] text-[var(--text-muted)] text-center">
-              총 {CASTS.length}인 대표 캐스트 · 77인 유니버스 · 모든 기록은 이 기기에 안전하게 저장됩니다.
+              {dict.drawer.footerNote(CASTS.length)}
             </div>
           </Drawer.Content>
         </Drawer.Portal>

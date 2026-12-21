@@ -2,8 +2,8 @@
   "schemaVersion": "1.0.0",
   "project": "GOOD LUCK UNIVERSE (good-luck-universe-redesign)",
   "productionUrl": "https://good-luck-universe-redesign.vercel.app",
-  "releaseVersion": "v2.4-morning-owner-ops",
-  "auditedAt": "2026-12-20T16:04:00Z",
+  "releaseVersion": "v2.5-confirmed-sprint",
+  "auditedAt": "2026-12-21T16:35:00Z",
   "viewports": [
     { "id": "mobile-xs", "label": "Mobile XS (Galaxy S / Compact)", "width": 360, "height": 800 },
     { "id": "mobile-std", "label": "Mobile Standard (iPhone 14/15)", "width": 390, "height": 844 },
@@ -11,11 +11,11 @@
     { "id": "desktop-xl", "label": "Desktop Standard", "width": 1440, "height": 900 }
   ],
   "summary": {
-    "totalCases": 28,
+    "totalCases": 31,
     "defectsFoundBeforeFix": 22,
     "defectsFixedAndVerified": 22,
-    "regressionChecksPassed": 6,
-    "passed": 28,
+    "regressionChecksPassed": 9,
+    "passed": 31,
     "failed": 0,
     "consoleErrors": 0,
     "horizontalOverflowDetected": false
@@ -626,6 +626,89 @@
       },
       "status": "PASS",
       "checked": true
+    },
+    {
+      "id": "QA-029",
+      "category": "cro_membership_promo",
+      "severity": "P1",
+      "route": "/membership",
+      "viewports": ["360x800", "390x844", "1024x900", "1440x900"],
+      "component": "MembershipPage · IMP-04 First-Month ₩4,950 Promo Banner & Lite CTA",
+      "checkItem": "상단 히어로 첫 달 50% 특가 배지(₩9,900 → ₩4,950), 월간/연간 결제 전환 스트립, 라이트 카드 첫 달 50% 배지·취소선 원가 비교 및 ₩4,950 CTA가 4개 뷰포트(KO/EN)에서 가로 오버플로우·배지 줄바꿈 없이 깔끔하게 표시되는지 확인",
+      "beforeDefect": "월간 라이트 첫 달 50% 혜택 인지도가 낮아 히어로·카드 승격 A/B 반영 후 최초 전수 QA",
+      "rootCause": "New v2.5 IMP-04 membership CRO promo banner & Lite CTA promotion",
+      "fixFiles": [
+        "src/pages/MembershipPage.tsx"
+      ],
+      "fixSummary": "히어로 상시 ₩4,950 특가 필, 프로모션 전환 스트립, 라이트 카드 첫 달 50% 배지·₩9,900→₩4,950 비교 및 KO/EN 대응 적용, 4개 뷰포트 연간/월간 전환 오버플로우 0px·줄바꿈 배지 0건 검증",
+      "verificationMetrics": {
+        "mobile360": "vw=360, sw=360, yearly+monthly ₩4,950 visible, wrappedPills=0, clippedEls=0",
+        "mobile390": "vw=390, sw=390, yearly+monthly ₩4,950 visible, wrappedPills=0, clippedEls=0",
+        "tablet1024": "vw=1024, sw=1024, yearly+monthly ₩4,950 visible, wrappedPills=0, clippedEls=0",
+        "desktop1440": "vw=1440, sw=1440, yearly+monthly ₩4,950 visible, wrappedPills=0, clippedEls=0"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-030",
+      "category": "self_hosted_fonts_and_csp",
+      "severity": "P0",
+      "route": "ALL (/fonts/*.woff2 + dist/index.html + vercel.json)",
+      "viewports": ["360x800", "390x844", "1024x900", "1440x900"],
+      "component": "IMP-05 / SEC-04 / F-08 · Self-Hosted WOFF2 Subsets & Zero-External-CDN CSP",
+      "checkItem": "dist/index.html 외부 폰트/CSS/스크립트 CDN 링크 0건, public/fonts 및 dist/fonts WOFF2 파일 HTTP 200·immutable 1년 캐시, document.fonts 로드 완료, vercel.json 및 라이브 CSP font-src 'self' / style-src 'self' 'unsafe-inline' / script-src 'self' / connect-src 'self' https://api.github.com 검증",
+      "beforeDefect": "기존 jsDelivr·Google Fonts 외부 CDN 의존으로 공급망 리스크(SEC-04/F-08) 및 FOUT 잔존",
+      "rootCause": "External CDN font stylesheet dependencies in index.html and CSP allowlist",
+      "fixFiles": [
+        "public/fonts/PretendardVariable.subset.woff2",
+        "public/fonts/NotoSerifKR-Variable.subset.woff2",
+        "src/index.css",
+        "index.html",
+        "vercel.json",
+        "scripts/qa-gate.mjs"
+      ],
+      "fixSummary": "Pretendard Variable(479 KB)·Noto Serif KR Variable(717 KB) SIL OFL 서브셋 WOFF2 자체 호스팅(총 1.17 MB), /fonts/(.*) immutable 1년 캐시, 외부 CDN 링크 전면 제거 및 font-src 'self' CSP·qa-gate v2.5 강제 검증 통과",
+      "verificationMetrics": {
+        "fonts": "PretendardVariable.subset.woff2 (479 KB, HTTP 200 font/woff2) + NotoSerifKR-Variable.subset.woff2 (717 KB, HTTP 200 font/woff2), externalRequests=0",
+        "csp": "font-src 'self', style-src 'self' 'unsafe-inline', script-src 'self', connect-src 'self' https://api.github.com, 0 external CDNs"
+      },
+      "status": "PASS",
+      "checked": true
+    },
+    {
+      "id": "QA-031",
+      "category": "i18n_ko_en_layout",
+      "severity": "P1",
+      "route": "/, /cast, /fortune, /membership",
+      "viewports": ["360x800", "390x844", "1024x900", "1440x900"],
+      "component": "IMP-06 · Full KO/EN i18n Dictionary (useT) & Cross-Viewport Layout Integrity",
+      "checkItem": "데스크톱 헤더 및 모바일 Vaul 드로어에서 KO → EN 전환 시 /, /cast, /fortune, /membership 및 MomentsBar 영문 UI가 정상 렌더링되고 360/390/1024/1440px 전 뷰포트에서 가로 오버플로우 0px·알약 줄바꿈 0건·콘솔 에러 0건을 유지하는지 확인",
+      "beforeDefect": "언어 토글 시 상당수 본문·캐스트 프로필·운세 리포트·MomentsBar 카피가 한국어로 잔존",
+      "rootCause": "Hardcoded Korean UI strings across pages and components prior to centralized i18n dictionary",
+      "fixFiles": [
+        "src/i18n/translations.ts",
+        "src/components/shell/AppShell.tsx",
+        "src/components/proactive/MomentsBar.tsx",
+        "src/pages/HomePage.tsx",
+        "src/pages/CastListPage.tsx",
+        "src/pages/CastProfilePage.tsx",
+        "src/pages/FortunePages.tsx",
+        "src/pages/WorldsPage.tsx",
+        "src/pages/EventsPage.tsx",
+        "src/pages/StoriesPage.tsx",
+        "src/pages/MyHubPages.tsx",
+        "src/pages/MembershipPage.tsx"
+      ],
+      "fixSummary": "중앙 i18n 모듈(useT)로 전역 쉘·MomentsBar·전 주요 페이지 KO/EN 100% 매핑(한국어 원문 100% 보존), 모바일 Vaul 드로어 및 데스크톱 헤더 토글 전환 후 4개 뷰포트 0 overflow·0 wrappedPills·0 consoleErrors 검증 완료",
+      "verificationMetrics": {
+        "mobile360": "vw=360, sw=360 across /, /cast, /fortune, /membership (EN via Vaul drawer), wrappedPills=0, consoleErrors=0",
+        "mobile390": "vw=390, sw=390 across /, /cast, /fortune, /membership (EN via Vaul drawer), wrappedPills=0, consoleErrors=0",
+        "tablet1024": "vw=1024, sw=1024 across /, /cast, /fortune, /membership (EN via header toggle), wrappedPills=0, consoleErrors=0",
+        "desktop1440": "vw=1440, sw=1440 across /, /cast, /fortune, /membership (EN via header toggle), wrappedPills=0, consoleErrors=0"
+      },
+      "status": "PASS",
+      "checked": true
     }
   ],
   "history": [
@@ -664,6 +747,15 @@
       "defectsFound": 0,
       "defectsFixed": 0,
       "passRate": "100% (28/28)"
+    },
+    {
+      "cycleId": "QA-CYCLE-05",
+      "date": "2026-12-21",
+      "releaseVersion": "v2.5-confirmed-sprint",
+      "focus": "v2.5 컨펌 스프린트 — IMP-04 멤버십 첫 달 ₩4,950 CRO 승격, IMP-05 Pretendard/Noto Serif KR 자체 호스팅 WOFF2(1.17MB) + Zero-CDN CSP(font-src 'self'), IMP-06 KO/EN 전체 다국어 번역 및 IMP-01~03 상용 인프라/WORM 백업 런북 전수 4-뷰포트 QA",
+      "defectsFound": 0,
+      "defectsFixed": 0,
+      "passRate": "100% (31/31)"
     }
   ]
 }

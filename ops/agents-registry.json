@@ -1,5 +1,5 @@
 {
-  "version": "2.4.0",
+  "version": "2.5.0",
   "timezone": "Asia/Seoul",
   "guardrails": {
     "deployFreezeHoursKst": [21, 22, 23, 0],
@@ -70,9 +70,9 @@
       "accent": "#fbbf24",
       "cronKst": "모든 PR 즉시 + 매일 03:30 KST",
       "mission": "qa/qa-dataset.json 기반 4개 뷰포트(360/390/1024/1440) 시각·가로스크롤·콘솔 회귀 검증, 100% PASS 시만 머지 허용",
-      "sampleAction": "qa/qa-dataset.json 28/28 PASS · mainShiftX=0 · SAST XSS 싱크 0건 통과",
+      "sampleAction": "qa/qa-dataset.json 31/31 PASS · mainShiftX=0 · SAST XSS 싱크 0건 · 자체 폰트/Zero-CDN CSP 통과",
       "dailyCheckItem": "qa/qa-dataset.json 전 케이스 PASS 및 SAST XSS 싱크 스캔 결과 확인",
-      "healthyCriteria": "qa-dataset 전 케이스 100% PASS (28/28) · 금지 XSS 싱크 0건 · 회귀 실패 0건"
+      "healthyCriteria": "qa-dataset 전 케이스 100% PASS (31/31) · 금지 XSS 싱크 0건 · 회귀 실패 0건"
     },
     {
       "id": "cs-retention",
@@ -140,7 +140,7 @@
     { "id": "SEC-01", "severity": "High", "title": "OWASP 7대 HTTP 보안 헤더 + SPA 딥링크 200 + qa-gate 지시문 강도 검증", "status": "FIXED" },
     { "id": "SEC-02", "severity": "High", "title": "서버 RLS DB 스키마 · 쿠폰/30초 통화 쿼터 RPC (002 하드닝 반영)", "status": "READY_FOR_KEYS" },
     { "id": "SEC-03", "severity": "High", "title": "OWASP LLM 프롬프트 인젝션 · 위기 발화 가드레일 (NFKC · 한/영)", "status": "FIXED" },
-    { "id": "SEC-04", "severity": "Medium", "title": "Pretendard CDN SHA-384 SRI + crossorigin", "status": "FIXED" },
+    { "id": "SEC-04", "severity": "Medium", "title": "Pretendard·Noto Serif KR 서브셋 WOFF2 자체 호스팅 + Zero-CDN CSP (F-08 · font-src 'self')", "status": "FIXED" },
     { "id": "SEC-05", "severity": "Medium", "title": "Zustand 중첩 원소 검증 merge + __proto__ 차단 + ErrorBoundary 자동 복구", "status": "FIXED" },
     { "id": "SEC-06", "severity": "Medium", "title": "TalkRoom/Inbox 역할 인덱스 엄격 정수 검증", "status": "FIXED" },
     { "id": "SEC-08", "severity": "Low", "title": "입력 500자 제한 + QuotaExceededError 방어", "status": "FIXED" },
@@ -163,7 +163,7 @@
     { "id": "MED-F05", "severity": "Medium", "title": "NFKC 정규화 · 제로폭/Bidi/C1 제어문자 제거", "status": "FIXED" },
     { "id": "MED-F06", "severity": "Medium", "title": "쿠폰 어댑터 Fail-Closed + 텔레메트리 쿠폰 코드 마스킹", "status": "FIXED" },
     { "id": "MED-GHA", "severity": "Medium", "title": "GitHub Actions timeout · concurrency · 전체 npm audit · CODEOWNERS", "status": "FIXED" },
-    { "id": "MED-QA", "severity": "Medium", "title": "qa-gate SAST 확장 · 라이브 Origin/타임아웃 · 데이터셋 22건 일치", "status": "FIXED" },
+    { "id": "MED-QA", "severity": "Medium", "title": "qa-gate v2.5 SAST · 자체 폰트/Zero-CDN CSP · 데이터셋 31/31 일치", "status": "FIXED" },
     { "id": "MEDIUM-01", "severity": "Medium", "title": "ops_audit_logs 불변 트리거 + SHA-256 해시 체인", "status": "READY_FOR_KEYS" },
     { "id": "MEDIUM-02", "severity": "Medium", "title": "FK/RLS 인덱스 + payment_webhook_events 멱등성", "status": "READY_FOR_KEYS" }
   ]

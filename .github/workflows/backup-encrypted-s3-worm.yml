@@ -1,0 +1,153 @@
+name: SecOps WORM · Daily Encrypted Postgres Backup to S3 Object Lock
+
+on:
+  schedule:
+    # 00:15 KST daily (15:15 UTC) — after midnight tarot/ops rollover
+    - cron: '15 15 * * *'
+  workflow_dispatch:
+    inputs:
+      retention_days:
+        description: 'S3 Object Lock COMPLIANCE retention period in days (7–365)'
+        required: false
+        default: '30'
+        type: string
+
+# Least privilege: read-only checkout, no write scopes needed for outbound S3 PutObject.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  encrypted-worm-backup:
+    name: Encrypted pg_dump → S3 Object Lock (COMPLIANCE)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Check commercial backup secrets readiness
+        id: preflight
+        env:
+          HAS_DB: ${{ secrets.SUPABASE_DB_URL != '' }}
+          HAS_BUCKET: ${{ secrets.BACKUP_S3_BUCKET != '' }}
+          HAS_AWS_KEY: ${{ secrets.BACKUP_AWS_ACCESS_KEY_ID != '' }}
+          HAS_AWS_SECRET: ${{ secrets.BACKUP_AWS_SECRET_ACCESS_KEY != '' }}
+          HAS_AGE_KEY: ${{ secrets.BACKUP_AGE_RECIPIENT != '' }}
+          HAS_AES_KEY: ${{ secrets.BACKUP_AES256_KEY_HEX != '' }}
+        run: |
+          set -euo pipefail
+          if [ "$HAS_DB" != "true" ] || [ "$HAS_BUCKET" != "true" ]; then
+            echo "::notice title=WORM Backup Standby::SUPABASE_DB_URL or BACKUP_S3_BUCKET is not configured yet. Skipping backup cleanly until IMP-01/IMP-03 commercial infra activation (see docs/10-COMMERCIAL-INFRA-ACTIVATION-GUIDE.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$HAS_AWS_KEY" != "true" ] || [ "$HAS_AWS_SECRET" != "true" ]; then
+            echo "::warning title=Missing S3 PutObject Credentials::BACKUP_AWS_ACCESS_KEY_ID / BACKUP_AWS_SECRET_ACCESS_KEY must be configured (PutObject-only IAM user in isolated backup AWS account)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$HAS_AGE_KEY" != "true" ] && [ "$HAS_AES_KEY" != "true" ]; then
+            echo "::error title=Missing Encryption Key (Fail-Closed)::Configure BACKUP_AGE_RECIPIENT (recommended asymmetric age public key) or BACKUP_AES256_KEY_HEX (64-hex-char AES-256-GCM key). Refusing unencrypted database upload."
+            exit 1
+          fi
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Install PostgreSQL client and age encryption CLI
+        if: steps.preflight.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends postgresql-client age
+
+      - name: Dump, encrypt (age / AES-256-GCM), and upload with S3 Object Lock (COMPLIANCE)
+        if: steps.preflight.outputs.ready == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_PREFIX: ${{ secrets.BACKUP_S3_PREFIX }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ secrets.BACKUP_AWS_REGION || 'ap-northeast-2' }}
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          BACKUP_AES256_KEY_HEX: ${{ secrets.BACKUP_AES256_KEY_HEX }}
+          INPUT_RETENTION_DAYS: ${{ inputs.retention_days || '30' }}
+        run: |
+          set -euo pipefail
+
+          # Validate retention days strictly (7..365) to prevent accidental lock misconfiguration
+          if ! [[ "$INPUT_RETENTION_DAYS" =~ ^[0-9]+$ ]] || [ "$INPUT_RETENTION_DAYS" -lt 7 ] || [ "$INPUT_RETENTION_DAYS" -gt 365 ]; then
+            echo "::error::retention_days must be an integer between 7 and 365."
+            exit 1
+          fi
+
+          WORK_DIR="$(mktemp -d)"
+          trap 'rm -rf "$WORK_DIR"' EXIT
+
+          STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+          YEAR_MONTH="$(date -u +%Y/%m)"
+          RETAIN_UNTIL="$(date -u -d "+${INPUT_RETENTION_DAYS} days" +%Y-%m-%dT%H:%M:%SZ)"
+          PREFIX="${BACKUP_S3_PREFIX:-goodluck-prod}"
+          DUMP_FILE="$WORK_DIR/goodluck-${STAMP}.dump"
+
+          # 1. Logical compressed custom-format dump (never echo connection URL)
+          pg_dump \
+            --format=custom \
+            --compress=9 \
+            --no-owner \
+            --no-privileges \
+            --file="$DUMP_FILE" \
+            "$SUPABASE_DB_URL"
+
+          # 2. Client-side authenticated encryption before leaving runner
+          if [ -n "${BACKUP_AGE_RECIPIENT:-}" ]; then
+            ENC_FILE="${DUMP_FILE}.age"
+            age --encrypt --recipient "$BACKUP_AGE_RECIPIENT" --output "$ENC_FILE" "$DUMP_FILE"
+            CIPHER_LABEL="age-x25519-chacha20poly1305"
+          else
+            ENC_FILE="${DUMP_FILE}.aes256gcm"
+            python3 - "$DUMP_FILE" "$ENC_FILE" <<'PYEOF'
+          import os, sys
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+          key_hex = os.environ["BACKUP_AES256_KEY_HEX"].strip()
+          key = bytes.fromhex(key_hex)
+          if len(key) != 32:
+              raise SystemExit("BACKUP_AES256_KEY_HEX must decode to 32 bytes (64 hex chars).")
+
+          nonce = os.urandom(12)
+          with open(sys.argv[1], "rb") as f:
+              plaintext = f.read()
+          ciphertext = AESGCM(key).encrypt(nonce, plaintext, b"goodluck-worm-v1")
+          with open(sys.argv[2], "wb") as out:
+              out.write(b"GLW1" + nonce + ciphertext)
+          PYEOF
+            CIPHER_LABEL="aes-256-gcm"
+          fi
+
+          # Shred plaintext dump immediately after encryption
+          rm -f "$DUMP_FILE"
+
+          SHA256_SUM="$(sha256sum "$ENC_FILE" | awk '{print $1}')"
+          FILE_SIZE="$(stat -c%s "$ENC_FILE")"
+          OBJECT_KEY="${PREFIX}/${YEAR_MONTH}/$(basename "$ENC_FILE")"
+
+          # 3. Upload immutable backup with S3 Object Lock COMPLIANCE retention
+          aws s3api put-object \
+            --bucket "$BACKUP_S3_BUCKET" \
+            --key "$OBJECT_KEY" \
+            --body "$ENC_FILE" \
+            --server-side-encryption AES256 \
+            --object-lock-mode COMPLIANCE \
+            --object-lock-retain-until-date "$RETAIN_UNTIL" \
+            --metadata "sha256=${SHA256_SUM},cipher=${CIPHER_LABEL},source=github-actions"
+
+          echo "::notice title=WORM Backup Completed::Uploaded s3://${BACKUP_S3_BUCKET}/${OBJECT_KEY} (${FILE_SIZE} bytes, cipher=${CIPHER_LABEL}, sha256=${SHA256_SUM}, COMPLIANCE until ${RETAIN_UNTIL})."

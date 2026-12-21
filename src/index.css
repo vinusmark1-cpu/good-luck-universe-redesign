@@ -1,5 +1,30 @@
 @import "tailwindcss";
 
+/* Self-hosted SIL OFL Fonts (IMP-05: Zero external font CDNs) */
+@font-face {
+  font-family: "Pretendard Variable";
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/PretendardVariable.subset.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/PretendardVariable.subset.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Serif KR";
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/NotoSerifKR-Variable.subset.woff2") format("woff2");
+}
+
 /* =====================================================================
    GOOD LUCK UNIVERSE v2 — Photorealistic Cinematic Design Tokens
    ===================================================================== */

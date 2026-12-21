@@ -39,7 +39,7 @@ function fail(name, detail) {
   console.error(`  [FAIL] ${name} — ${detail}`);
 }
 
-console.log('=== GOOD LUCK UNIVERSE · AUTOMATED QA & SECOPS GATE (v2.3) ===');
+console.log('=== GOOD LUCK UNIVERSE · AUTOMATED QA & SECOPS GATE (v2.5) ===');
 
 // 1. Validate qa/qa-dataset.json schema & pass state
 try {
@@ -183,6 +183,20 @@ function assessHeaderStrength(getHeader) {
       if (scriptSrc.includes(bad)) problems.push(`CSP: script-src allows ${bad}`);
     }
   }
+  const styleSrc = csp.get('style-src') ?? csp.get('default-src');
+  if (!styleSrc || styleSrc.length === 0) {
+    problems.push('CSP: missing style-src');
+  } else {
+    for (const tok of styleSrc) {
+      if (/^https?:\/\//i.test(tok) || tok === '*' || tok === 'https:' || tok === 'http:') {
+        problems.push(`CSP: style-src must not allow external origin ${tok}`);
+      }
+    }
+  }
+  const fontSrc = csp.get('font-src');
+  if (!fontSrc || fontSrc.length !== 1 || fontSrc[0] !== "'self'") {
+    problems.push(`CSP: font-src must be 'self' only (got "${(fontSrc ?? []).join(' ') || 'missing'}")`);
+  }
   const objectSrc = csp.get('object-src');
   if (!objectSrc || objectSrc.length !== 1 || objectSrc[0] !== "'none'") problems.push("CSP: object-src must be 'none'");
   const frameAncestors = csp.get('frame-ancestors');
@@ -226,8 +240,16 @@ try {
     fail('vercel.json Security Headers', `Missing on /(.*): ${missing.join(', ')}`);
   }
   const weak = assessHeaderStrength((name) => headerMap.get(name) ?? null);
+  const fontsRule = (vj.headers ?? []).find((h) => h.source === '/fonts/(.*)');
+  const fontsCache = (fontsRule?.headers ?? []).find((kv) => String(kv.key).toLowerCase() === 'cache-control')?.value ?? '';
+  if (!/immutable/i.test(fontsCache) || !/max-age=31536000/i.test(fontsCache)) {
+    weak.push('vercel.json: /fonts/(.*) missing immutable 1y Cache-Control header');
+  }
   if (weak.length === 0) {
-    pass('vercel.json Directive Strength', "CSP script-src strict, object-src/frame-ancestors 'none', HSTS >= 1y, XFO DENY, nosniff");
+    pass(
+      'vercel.json Directive Strength',
+      "CSP script-src/font-src 'self' (0 external font/style CDNs), object-src/frame-ancestors 'none', /fonts immutable 1y cache, HSTS >= 1y, XFO DENY, nosniff"
+    );
   } else {
     fail('vercel.json Directive Strength', weak.join('; '));
   }
@@ -235,16 +257,65 @@ try {
   fail('vercel.json Security Headers', String(err));
 }
 
-// 5. Verify index.html SRI Integrity (SEC-04) & Open Graph SEO
+// 5. Verify index.html Zero-External-CDN Self-Hosted Assets (IMP-05 / SEC-04) & Open Graph SEO
 try {
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  if (indexHtml.includes('integrity="sha384-') && indexHtml.includes('property="og:image"')) {
-    pass('index.html SRI & Open Graph', 'SHA-384 SRI integrity + OG/Twitter tags present');
+  const htmlIssues = [];
+
+  // Disallow any external stylesheet <link> or external <script src="https?://...">
+  const linkTags = indexHtml.match(/<link\b[^>]*>/gi) ?? [];
+  for (const tag of linkTags) {
+    const isStylesheet = /\brel\s*=\s*["'][^"']*\bstylesheet\b/i.test(tag);
+    const isPreconnect = /\brel\s*=\s*["'][^"']*\bpreconnect\b/i.test(tag);
+    const hasExternalHref = /\bhref\s*=\s*["'](?:https?:)?\/\//i.test(tag);
+    if ((isStylesheet || isPreconnect) && hasExternalHref) {
+      htmlIssues.push(`External link tag found: ${tag.slice(0, 80)}`);
+    }
+  }
+  const scriptTags = indexHtml.match(/<script\b[^>]*>/gi) ?? [];
+  for (const tag of scriptTags) {
+    if (/\bsrc\s*=\s*["'](?:https?:)?\/\//i.test(tag)) {
+      htmlIssues.push(`External script tag found: ${tag.slice(0, 80)}`);
+    }
+  }
+  for (const bannedCdn of ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net']) {
+    if (indexHtml.includes(bannedCdn)) {
+      htmlIssues.push(`External CDN reference found: ${bannedCdn}`);
+    }
+  }
+  if (!indexHtml.includes('property="og:image"') || !indexHtml.includes('property="og:title"')) {
+    htmlIssues.push('Missing Open Graph metadata (og:title / og:image)');
+  }
+
+  // Verify self-hosted WOFF2 font files exist and have valid wOF2 magic bytes
+  const fontsDir = path.join(ROOT, 'public', 'fonts');
+  const woff2Files = fs.existsSync(fontsDir)
+    ? fs.readdirSync(fontsDir).filter((f) => f.endsWith('.woff2'))
+    : [];
+  const validFonts = [];
+  for (const f of woff2Files) {
+    const full = path.join(fontsDir, f);
+    const buf = fs.readFileSync(full);
+    if (buf.length > 1024 && buf.subarray(0, 4).toString('ascii') === 'wOF2') {
+      validFonts.push(`${f} (${(buf.length / 1024).toFixed(0)} KB)`);
+    } else {
+      htmlIssues.push(`Invalid WOFF2 file: public/fonts/${f}`);
+    }
+  }
+  if (validFonts.length < 2) {
+    htmlIssues.push(`Expected >= 2 self-hosted WOFF2 fonts in public/fonts/, found ${validFonts.length}`);
+  }
+
+  if (htmlIssues.length === 0) {
+    pass(
+      'Self-Hosted Fonts & Open Graph',
+      `0 external stylesheet/script CDNs, OG tags present, ${validFonts.length} valid WOFF2 fonts (${validFonts.join(', ')})`
+    );
   } else {
-    fail('index.html SRI & Open Graph', 'Missing SRI integrity or Open Graph metadata');
+    fail('Self-Hosted Fonts & Open Graph', htmlIssues.join('; '));
   }
 } catch (err) {
-  fail('index.html SRI & Open Graph', String(err));
+  fail('Self-Hosted Fonts & Open Graph', String(err));
 }
 
 // 6. Optional Live Production Deep-Link 200 & HTTP Header Audit
@@ -282,7 +353,7 @@ if (rawTargetUrl !== null) {
       return fetch(`${base}${route}`, {
         redirect: 'follow',
         signal: AbortSignal.timeout(LIVE_TIMEOUT_MS),
-        headers: { 'user-agent': 'glu-qa-gate/2.3' },
+        headers: { 'user-agent': 'glu-qa-gate/2.5' },
       });
     }
 
@@ -296,7 +367,7 @@ if (rawTargetUrl !== null) {
       }
       const liveWeak = assessHeaderStrength((name) => rootRes.headers.get(name));
       if (liveWeak.length === 0) {
-        pass('Live Directive Strength', 'Production CSP/HSTS/XFO/XCTO directive values meet v2.3 policy');
+        pass('Live Directive Strength', "Production CSP (font-src 'self', 0 external font/style CDNs)/HSTS/XFO/XCTO meet v2.5 policy");
       } else {
         fail('Live Directive Strength', liveWeak.join('; '));
       }

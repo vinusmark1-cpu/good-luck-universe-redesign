@@ -6,11 +6,13 @@ import { getCastById } from '../../data/universe';
 import { CharacterMoment, MOMENTS } from '../../data/proactive';
 import { useUniverseStore } from '../../store/useUniverseStore';
 import { useSoundCue } from '../../hooks/useSoundCue';
+import { useT } from '../../i18n/translations';
 
 export function MomentsBar() {
   const navigate = useNavigate();
   const playCue = useSoundCue();
   const { viewedMomentIds, markMomentViewed, injectMomentReply, markThreadRead } = useUniverseStore();
+  const { isEn, t, momentSlideMeta } = useT();
 
   const [activeMoment, setActiveMoment] = useState<CharacterMoment | null>(null);
   const [slideIdx, setSlideIdx] = useState(0);
@@ -39,12 +41,21 @@ export function MomentsBar() {
     playCue('send');
     markThreadRead(castId);
     setActiveMoment(null);
+    const cast = getCastById(castId);
     if (blocked) {
-      toast(`${getCastById(castId).koName}와의 채팅방에 안내 메시지가 도착했어요.`);
+      toast(
+        t(
+          `${cast.koName}와의 채팅방에 안내 메시지가 도착했어요.`,
+          `A notice arrived in your chat with ${cast.name}.`
+        )
+      );
     } else {
-      toast.success(`${getCastById(castId).koName}에게 스토리 답장을 보냈어요!`, {
-        description: '채팅방에서 바로 답장이 도착했습니다.',
-      });
+      toast.success(
+        t(`${cast.koName}에게 스토리 답장을 보냈어요!`, `Sent your Moment reply to ${cast.name}!`),
+        {
+          description: t('채팅방에서 바로 답장이 도착했습니다.', 'A direct reply is waiting in chat.'),
+        }
+      );
     }
     navigate(`/talk/${castId}?r=0`);
   };
@@ -57,15 +68,19 @@ export function MomentsBar() {
 
   const activeCast = activeMoment ? getCastById(activeMoment.castId) : null;
   const activeSlide = activeMoment ? activeMoment.slides[slideIdx] : null;
+  const activeSlideMeta =
+    activeMoment && activeSlide ? momentSlideMeta(activeMoment.castId, slideIdx, activeSlide) : null;
 
   return (
     <>
       {/* Horizontal Story Circles Strip (BloomingTalk PRIVATE SNS Moments!) */}
-      <section aria-label="캐릭터 Moments 스토리" className="space-y-2.5">
+      <section aria-label={t('캐릭터 Moments 스토리', 'Cast Moments stories')} className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold tracking-[0.2em] uppercase text-[var(--text-muted)]">MOMENTS</span>
-            <span className="text-[12px] text-[var(--text-muted)]">24시간 캐스트 근황 · 눌러서 바로 답장</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="shrink-0 text-[11px] font-bold tracking-[0.2em] uppercase text-[var(--text-muted)]">MOMENTS</span>
+            <span className="text-[12px] text-[var(--text-muted)] truncate">
+              {t('24시간 캐스트 근황 · 눌러서 바로 답장', '24h cast updates · tap to reply')}
+            </span>
           </div>
         </div>
 
@@ -73,6 +88,7 @@ export function MomentsBar() {
           {MOMENTS.map((m) => {
             const cast = getCastById(m.castId);
             const isViewed = viewedMomentIds.includes(m.castId);
+            const displayName = isEn ? cast.name : cast.koName;
             return (
               <button
                 key={m.castId}
@@ -91,19 +107,19 @@ export function MomentsBar() {
                   <div className="p-[2px] rounded-full bg-[var(--bg-canvas)]">
                     <img
                       src={cast.image}
-                      alt={`${cast.koName} Moments`}
+                      alt={`${displayName} Moments`}
                       className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover object-top"
                     />
                   </div>
                   {!isViewed && (
                     <span
-                      aria-label="읽지 않은 스토리"
+                      aria-label={t('읽지 않은 스토리', 'Unread Moment')}
                       className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-rose-500 ring-2 ring-[var(--bg-canvas)]"
                     />
                   )}
                 </div>
-                <span className="text-[11.5px] font-semibold text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
-                  {cast.koName}
+                <span className="text-[11.5px] font-semibold text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] whitespace-nowrap">
+                  {displayName}
                 </span>
               </button>
             );
@@ -112,12 +128,12 @@ export function MomentsBar() {
       </section>
 
       {/* Interactive Story Viewer Modal */}
-      {activeMoment && activeCast && activeSlide && (
+      {activeMoment && activeCast && activeSlide && activeSlideMeta && (
         <div
           className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
           role="dialog"
           aria-modal="true"
-          aria-label={`${activeCast.koName} Moments 뷰어`}
+          aria-label={t(`${activeCast.koName} Moments 뷰어`, `${activeCast.name} Moments viewer`)}
           onClick={(e) => {
             if (e.target === e.currentTarget) setActiveMoment(null);
           }}
@@ -126,7 +142,7 @@ export function MomentsBar() {
             {/* Full-Bleed 35mm Slide */}
             <img
               src={activeSlide.image}
-              alt={activeSlide.caption}
+              alt={activeSlideMeta.caption}
               className="absolute inset-0 w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-transparent to-black/92" />
@@ -149,22 +165,22 @@ export function MomentsBar() {
 
               <div className="flex items-center justify-between gap-2 text-white">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <img src={activeCast.image} alt={activeCast.koName} className="w-9 h-9 rounded-full object-cover object-top border border-white/25" />
+                  <img src={activeCast.image} alt={isEn ? activeCast.name : activeCast.koName} className="w-9 h-9 rounded-full object-cover object-top border border-white/25 shrink-0" />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1 text-[13.5px] font-bold">
-                      <span>{activeCast.name} · {activeCast.koName}</span>
-                      <BadgeCheck className="w-3.5 h-3.5" style={{ color: activeCast.accent }} />
+                      <span className="truncate">{activeCast.name} · {activeCast.koName}</span>
+                      <BadgeCheck className="w-3.5 h-3.5 shrink-0" style={{ color: activeCast.accent }} />
                     </div>
                     <div className="text-[11px] text-white/75 truncate">
-                      {activeSlide.location} · {activeSlide.timeAgo}
+                      {activeSlideMeta.location} · {activeSlideMeta.timeAgo}
                     </div>
                   </div>
                 </div>
                 <button
                   type="button"
-                  aria-label="스토리 닫기"
+                  aria-label={t('스토리 닫기', 'Close Moment')}
                   onClick={() => setActiveMoment(null)}
-                  className="w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center shrink-0 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -175,7 +191,7 @@ export function MomentsBar() {
             <div className="relative z-10 flex items-center justify-between px-3">
               <button
                 type="button"
-                aria-label="이전 사진"
+                aria-label={t('이전 사진', 'Previous photo')}
                 disabled={slideIdx === 0}
                 onClick={() => setSlideIdx((i) => Math.max(0, i - 1))}
                 className="w-9 h-9 rounded-full bg-black/45 text-white disabled:opacity-25 flex items-center justify-center cursor-pointer"
@@ -184,7 +200,7 @@ export function MomentsBar() {
               </button>
               <button
                 type="button"
-                aria-label="다음 사진"
+                aria-label={t('다음 사진', 'Next photo')}
                 disabled={slideIdx >= activeMoment.slides.length - 1}
                 onClick={() => setSlideIdx((i) => Math.min(activeMoment.slides.length - 1, i + 1))}
                 className="w-9 h-9 rounded-full bg-black/45 text-white disabled:opacity-25 flex items-center justify-center cursor-pointer"
@@ -196,7 +212,7 @@ export function MomentsBar() {
             {/* Bottom Caption + Quick Reactions + Reply Composer (Direct to /talk/:id!) */}
             <div className="relative z-10 p-4 space-y-3 text-white">
               <p className="font-serif-kr text-[15px] leading-[1.65] text-[#f6f4ef]">
-                {activeSlide.caption}
+                {activeSlideMeta.caption}
               </p>
 
               <div className="flex items-center gap-2">
@@ -204,7 +220,12 @@ export function MomentsBar() {
                   <button
                     key={emoji}
                     type="button"
-                    onClick={() => sendReplyToChat(activeCast.id, `${emoji} 방금 올린 Moments 너무 좋아요!`)}
+                    onClick={() =>
+                      sendReplyToChat(
+                        activeCast.id,
+                        t(`${emoji} 방금 올린 Moments 너무 좋아요!`, `${emoji} Loved the Moment you just shared!`)
+                      )
+                    }
                     className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 text-[18px] flex items-center justify-center transition-transform hover:scale-110 cursor-pointer"
                   >
                     {emoji}
@@ -218,12 +239,15 @@ export function MomentsBar() {
                   maxLength={500}
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
-                  placeholder={`${activeCast.koName}에게 바로 DM 답장 보내기...`}
+                  placeholder={t(
+                    `${activeCast.koName}에게 바로 DM 답장 보내기...`,
+                    `Send a quick DM reply to ${activeCast.name}...`
+                  )}
                   className="flex-1 min-w-0 min-h-[42px] px-4 rounded-full bg-black/55 border border-white/25 text-[13px] text-white placeholder:text-white/55 focus:outline-none focus:border-[#e3b368]"
                 />
                 <button
                   type="submit"
-                  aria-label="답장 보내기"
+                  aria-label={t('답장 보내기', 'Send reply')}
                   className="w-10 h-10 rounded-full bg-[#f5f2eb] text-[#0a0a0d] flex items-center justify-center shrink-0 cursor-pointer"
                 >
                   <ArrowUp className="w-4 h-4" />

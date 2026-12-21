@@ -4,6 +4,7 @@ import { Heart, MessageCircle, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { CASTS, getWorldById, WORLDS, WorldId } from '../data/universe';
 import { useUniverseStore } from '../store/useUniverseStore';
+import { useT } from '../i18n/translations';
 
 export default function CastListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -12,14 +13,16 @@ export default function CastListPage() {
   const [sortBy, setSortBy] = useState<'popular' | 'chats'>('popular');
 
   const { savedCastIds, toggleSaveCast, bonds } = useUniverseStore();
+  const { isEn, t, castMeta, worldMeta } = useT();
 
   const activeWorld = worldParam && WORLDS.some((w) => w.id === worldParam) ? getWorldById(worldParam) : null;
+  const activeWorldMeta = activeWorld ? worldMeta(activeWorld) : null;
 
   useEffect(() => {
     document.title = activeWorld
-      ? `${activeWorld.brand} 캐릭터 탐색 | GOOD LUCK UNIVERSE`
-      : '캐릭터 탐색 | GOOD LUCK UNIVERSE';
-  }, [activeWorld]);
+      ? t(`${activeWorld.brand} 캐릭터 탐색 | GOOD LUCK UNIVERSE`, `${activeWorld.brand} Cast Explorer | GOOD LUCK UNIVERSE`)
+      : t('캐릭터 탐색 | GOOD LUCK UNIVERSE', 'Cast Explorer | GOOD LUCK UNIVERSE');
+  }, [activeWorld, isEn]);
 
   const setWorldFilter = (worldId: WorldId | null) => {
     const next = new URLSearchParams(searchParams);
@@ -32,11 +35,13 @@ export default function CastListPage() {
     if (activeWorld && c.worldId !== activeWorld.id) return false;
     if (query.trim()) {
       const q = query.trim().toLowerCase();
+      const cm = castMeta(c);
       return (
         c.koName.toLowerCase().includes(q) ||
         c.name.toLowerCase().includes(q) ||
         c.group.toLowerCase().includes(q) ||
-        c.tags.some((t) => t.toLowerCase().includes(q))
+        c.tags.some((tag) => tag.toLowerCase().includes(q)) ||
+        cm.tags.some((tag) => tag.toLowerCase().includes(q))
       );
     }
     return true;
@@ -50,12 +55,17 @@ export default function CastListPage() {
           — {activeWorld ? activeWorld.brand : 'CAST EXPLORER'}
         </p>
         <h1 className="text-[28px] md:text-[34px] font-extrabold tracking-[-0.03em]">
-          {activeWorld ? `${activeWorld.code} 캐릭터 탐색` : '캐릭터 탐색'}
+          {activeWorld
+            ? t(`${activeWorld.code} 캐릭터 탐색`, `${activeWorld.code} Cast`)
+            : t('캐릭터 탐색', 'Cast Explorer')}
         </h1>
         <p className="text-[14px] text-[var(--text-secondary)]">
-          {activeWorld
-            ? activeWorld.heroSub
-            : '세 개의 세계관, 다섯 그룹의 대표 캐스트를 둘러보고 마음에 드는 상대를 찜해 두세요.'}
+          {activeWorldMeta
+            ? activeWorldMeta.heroSub
+            : t(
+                '세 개의 세계관, 다섯 그룹의 대표 캐스트를 둘러보고 마음에 드는 상대를 찜해 두세요.',
+                'Browse featured cast across three worlds and five groups, and save your favorites.'
+              )}
         </p>
       </div>
 
@@ -71,7 +81,7 @@ export default function CastListPage() {
                 : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
             }`}
           >
-            전체 ({CASTS.length})
+            {t(`전체 (${CASTS.length})`, `All (${CASTS.length})`)}
           </button>
           {WORLDS.map((w) => {
             const active = activeWorld?.id === w.id;
@@ -100,18 +110,18 @@ export default function CastListPage() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="이름, 태그 검색..."
+              placeholder={t('이름, 태그 검색...', 'Search name or tag...')}
               className="w-full min-h-[38px] pl-9 pr-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[13px] focus:outline-none focus:border-[var(--border-strong)]"
             />
           </div>
           <select
-            aria-label="정렬 기준"
+            aria-label={t('정렬 기준', 'Sort by')}
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'popular' | 'chats')}
             className="min-h-[38px] px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[12.5px] text-[var(--text-secondary)] shrink-0"
           >
-            <option value="popular">실시간 인기순</option>
-            <option value="chats">기본 번호순</option>
+            <option value="popular">{t('실시간 인기순', 'Live Popular')}</option>
+            <option value="chats">{t('기본 번호순', 'Default Order')}</option>
           </select>
         </div>
       </div>
@@ -119,7 +129,7 @@ export default function CastListPage() {
       {/* Portrait Grid (2-col mobile, 3-col desktop) */}
       {filtered.length === 0 ? (
         <div className="surface-card rounded-[24px] p-12 text-center space-y-3">
-          <p className="text-[15px] font-semibold">조건에 맞는 캐스트가 없습니다.</p>
+          <p className="text-[15px] font-semibold">{t('조건에 맞는 캐스트가 없습니다.', 'No cast members match your filter.')}</p>
           <button
             type="button"
             onClick={() => {
@@ -128,12 +138,13 @@ export default function CastListPage() {
             }}
             className="btn-ghost px-4 py-2 rounded-full text-[13px] cursor-pointer"
           >
-            필터 초기화
+            {t('필터 초기화', 'Reset Filters')}
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
           {filtered.map((c) => {
+            const cm = castMeta(c);
             const isSaved = savedCastIds.includes(c.id);
             const bondScore = bonds[c.id] ?? 0;
             return (
@@ -142,7 +153,7 @@ export default function CastListPage() {
                   <Link to={`/cast/${c.id}`} className="block w-full h-full">
                     <img
                       src={c.image}
-                      alt={`${c.koName} 포트레이트`}
+                      alt={t(`${c.koName} 포트레이트`, `${c.name} portrait`)}
                       loading="lazy"
                       className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                     />
@@ -150,15 +161,19 @@ export default function CastListPage() {
                   </Link>
 
                   <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-md text-[10.5px] font-semibold text-white">
+                    <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-md text-[10.5px] font-semibold text-white">
                       <span className="w-1.5 h-1.5 rounded-full bg-[#34d399]" /> {c.liveCount}
                     </span>
                     <button
                       type="button"
-                      aria-label={`${c.koName} 찜 토글`}
+                      aria-label={t(`${c.koName} 찜 토글`, `Toggle save ${c.name}`)}
                       onClick={() => {
                         const nowSaved = toggleSaveCast(c.id);
-                        toast(nowSaved ? `${c.koName}를 찜했습니다.` : `${c.koName} 찜을 해제했습니다.`);
+                        toast(
+                          nowSaved
+                            ? t(`${c.koName}를 찜했습니다.`, `Saved ${c.name}.`)
+                            : t(`${c.koName} 찜을 해제했습니다.`, `Removed ${c.name} from saved.`)
+                        );
                       }}
                       className="w-9 h-9 rounded-full bg-black/55 backdrop-blur-md border border-white/15 flex items-center justify-center cursor-pointer"
                     >
@@ -176,28 +191,32 @@ export default function CastListPage() {
                   </Link>
                 </div>
 
-                <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3">
-                  <div className="space-y-1.5">
-                    <p className="text-[13px] text-[var(--text-secondary)] line-clamp-2">{c.headline}</p>
+                <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3 min-w-0">
+                  <div className="space-y-1.5 min-w-0">
+                    <p className="text-[13px] text-[var(--text-secondary)] line-clamp-2">{cm.headline}</p>
                     <div className="flex flex-wrap gap-1 text-[11px] text-[var(--text-muted)]">
-                      {c.tags.slice(0, 2).map((tag) => (
-                        <span key={tag}>{tag}</span>
+                      {cm.tags.slice(0, 2).map((tag) => (
+                        <span key={tag} className="whitespace-nowrap">{tag}</span>
                       ))}
-                      {bondScore > 0 && <span style={{ color: c.accent }}>· 대화 {bondScore}회</span>}
+                      {bondScore > 0 && (
+                        <span className="whitespace-nowrap" style={{ color: c.accent }}>
+                          {t(`· 대화 ${bondScore}회`, `· ${bondScore} chats`)}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className="flex gap-2">
                     <Link
                       to={`/cast/${c.id}`}
-                      className="btn-ghost flex-1 min-h-[38px] rounded-full text-[12.5px] font-medium flex items-center justify-center"
+                      className="btn-ghost flex-1 min-w-0 min-h-[38px] px-2 rounded-full text-[12.5px] font-medium flex items-center justify-center whitespace-nowrap"
                     >
-                      프로필
+                      {t('프로필', 'Profile')}
                     </Link>
                     <Link
                       to={`/talk/${c.id}`}
-                      className="btn-ivory flex-1 min-h-[38px] rounded-full text-[12.5px] font-semibold flex items-center justify-center gap-1"
+                      className="btn-ivory flex-1 min-w-0 min-h-[38px] px-2 rounded-full text-[12.5px] font-semibold flex items-center justify-center gap-1 whitespace-nowrap"
                     >
-                      <MessageCircle className="w-3.5 h-3.5" /> 대화
+                      <MessageCircle className="w-3.5 h-3.5 shrink-0" /> {t('대화', 'Chat')}
                     </Link>
                   </div>
                 </div>
